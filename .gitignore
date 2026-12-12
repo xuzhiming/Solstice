@@ -1,0 +1,5 @@
+.DS_Store
+assets/
+out/
+*.blend[0-9]*
+__pycache__/
