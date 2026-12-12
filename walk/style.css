@@ -1,0 +1,65 @@
+* {box-sizing:border-box}
+body {margin:0; background:#150e15; color:#ffeed8; font:14px system-ui,sans-serif; overflow:hidden; user-select:none; -webkit-user-select:none}
+canvas {display:block; width:100%; height:100dvh; touch-action:none; cursor:grab; outline:none}
+canvas:active {cursor:grabbing}
+header, footer, .brand, nav, button, #controls {display:flex; align-items:center}
+header, footer, #controls {position:fixed; inset-inline:0; padding:24px 3vw; pointer-events:none}
+header {top:0; justify-content:space-between; background:linear-gradient(#130917b0,transparent)}
+.brand {font:20px Georgia,serif; letter-spacing:.16em; gap:12px; text-shadow:0 1px 7px #210708}
+small {display:block; font:10px Georgia,serif; color:#f9c393; margin-top:5px; letter-spacing:.25em}
+svg {stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round}
+.brand svg {color:#ffd393; stroke-width:1.1}
+nav {gap:7px}
+button {pointer-events:auto; border:1px solid #ffd6af4d; color:inherit; height:40px; min-width:40px; background:#211219ab; border-radius:24px; justify-content:center; cursor:pointer; font:inherit; backdrop-filter:blur(9px)}
+button svg {width:19px; height:19px}
+button:hover,button:active {background:#6a3428de; border-color:#e9b07c}
+#view,form button {padding-inline:16px}
+#flight {gap:6px; padding-inline:14px; white-space:nowrap}
+.flying #flight {background:#f9c393; color:#391e1b; border-color:#ffe1bb}
+#altitude {position:fixed; top:76px; right:3vw; padding:6px 12px; border-radius:24px; background:#211219a6; font-size:12px; font-variant-numeric:tabular-nums; pointer-events:none}
+footer {bottom:0; gap:22px; justify-content:center; color:#ffe5c5e8; padding-top:62px; font-size:13px; background:linear-gradient(transparent,#110a11b0); text-shadow:0 1px 4px #140812}
+kbd {font:12px system-ui; border:1px solid #ffdfbf50; border-radius:5px; padding:3px 6px; margin-right:4px; background:#210f1975}
+#notice {position:fixed; bottom:21%; left:50%; transform:translateX(-50%); text-shadow:0 1px 6px black; pointer-events:none; white-space:nowrap}
+#notice:not(:empty) {padding:7px 16px; background:#130910a6; border-radius:30px}
+dialog {max-width:min(89vw,385px); border-radius:20px; padding:26px; border:1px solid #ffdaab4d; background:#1b1119f5; line-height:1.8; color:inherit}
+dialog::backdrop {background:#13091080; backdrop-filter:blur(5px)}
+h2 {font:22px Georgia,serif; letter-spacing:.13em; margin:0}
+form button {width:100%; margin-top:22px}
+a {color:#ffcb94; text-underline-offset:4px}
+#loading {position:fixed; inset:0; background:linear-gradient(#190812ad,#190812df),url(../VII.png) center/cover; display:grid; place-content:center; text-align:center; justify-items:center; gap:16px; letter-spacing:.12em}
+progress {width:188px; height:5px; accent-color:#ffc083}
+#loading a {font-size:12px}
+#controls {display:none; bottom:max(24px,env(safe-area-inset-bottom)); justify-content:space-between; padding:16px 7vw}
+#stick,#jump {pointer-events:auto; touch-action:none; display:grid; place-items:center; border:1px solid #ffe9c96b; border-radius:50%; background:#21121959; height:98px; width:98px; backdrop-filter:blur(3px)}
+#stick span {border:1px solid #ffdebfa8; background:#ffd9b75e; border-radius:50%; width:38px; height:38px}
+#jump {width:68px; height:68px}
+#lift {display:grid; gap:9px}
+#lift button {height:52px; width:64px; touch-action:none; -webkit-touch-callout:none}
+#jump:active,#lift button:active {background:#ed9b556b}
+[hidden],.overview #controls,.overview footer,.overview #altitude,body:not(.flying) .air,body.flying .walk {display:none}
+body:not(.flying) #lift,.flying #jump {display:none}
+@media (any-pointer:coarse),(max-width:700px){
+  #controls {display:flex}
+  footer {display:none}
+  header {padding:16px 4vw}
+  .brand {font-size:16px; gap:6px}
+  small {font-size:8px}
+  .brand svg {width:29px}
+  nav {gap:4px}
+  button {min-width:34px; height:36px; font-size:13px}
+  #view {padding-inline:11px}
+  #flight {padding-inline:10px;gap:4px}
+  #flight svg {width:15px}
+  #altitude {top:63px; right:4vw}
+  #notice {bottom:28%}
+}
+@media(max-width:440px){
+  #flight svg {display:none}
+  header {padding-inline:3vw}
+  #view,#flight {padding-inline:8px}
+  .brand {white-space:nowrap}
+}
+@media(max-width:370px){
+  .brand svg,small {display:none}
+  .brand {font-size:14px}
+}

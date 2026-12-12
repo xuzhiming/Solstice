@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日曜林境 · Solstice VII</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #100e10; color: #f8ecdf; font: 14px system-ui,sans-serif; height: 100dvh; display: grid; grid-template-rows: auto 1fr auto }
+header,footer,nav { display: flex; align-items: center; gap: 16px }
+header,footer { padding: 16px 3vw; justify-content: space-between }
+header { border-bottom: 1px solid #ffffff18 }
+h1 { font: 500 20px Georgia,serif; margin: 0; letter-spacing: .1em }
+h1 span { margin-left: 14px; font-size: 14px; color: #d9ac82; letter-spacing: .22em }
+a,button { color: inherit; background: transparent; border: none; font: inherit; cursor: pointer; text-decoration: none; padding: 0 }
+a:hover,button:hover { color: #ffca94 }
+main { overflow: auto; min-width: 0; min-height: 0; display: flex; background: #090809 }
+#art { margin: auto; max-width: 100%; max-height: 100%; cursor: zoom-in; flex: none }
+#art.zoom { max-width: none; max-height: none; cursor: zoom-out }
+footer { border-top: 1px solid #ffffff18 }
+footer nav { overflow: auto; padding: 4px; gap: 10px }
+footer button { display: grid; gap: 6px; font-size: 12px; color: #b4a6a2 }
+button img { width: clamp(75px,8vw,116px); height: 46px; object-fit: cover; border-radius: 4px; opacity: .65 }
+button[aria-pressed=true] { color: #ffca94 }
+button[aria-pressed=true] img,button:hover img { opacity: 1; outline: 1px solid currentColor; outline-offset: 2px }
+output { min-width: 10em; color: #b4a6a2; font-size: 12px; line-height: 1.8 }
+strong { display: block; color: #f8ecdf; font-size: 16px; font-weight: 500 }
+@media(max-width: 840px) {
+  h1 span,output { display: none }
+  body { grid-template-columns: minmax(0,1fr) }
+  footer nav { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); flex: 1; gap: 8px }
+  button img { width: 100%; height: 42px }
+  footer button { font-size: 11px; min-width: 0 }
+}
+@media(max-width: 460px) { footer nav { grid-template-columns: repeat(3,minmax(0,1fr)) } }
+</style>
+<header>
+  <h1>日曜林境<span>SOLSTICE VII</span></h1>
+  <nav><a href="./" style="color:#ffca94">3D 漫游</a><button id="zoom">查看原大</button><a id="source" target="_blank" rel="noopener">打开原图 ↗</a></nav>
+</header>
+<main><img id="art" alt="日曜林境 · 第七版" src="VII.png" draggable="false"></main>
+<footer>
+  <output aria-live="polite"></output>
+  <nav aria-label="切换画面"></nav>
+</footer>
+<script>
+const shots = [
+  ['第七版','VII.png'], ['第六版','VI.png'], ['雾光与溪流','water.jpg'],
+  ['树皮特写','detail.jpg'], ['枝叉修复前','branches-before.png'], ['枝叉修复后','branches-after.png']
+];
+const art = document.querySelector('#art');
+const stage = document.querySelector('main');
+const zoom = document.querySelector('#zoom');
+const strip = document.querySelector('footer nav');
+const output = document.querySelector('output');
+let current = 0;
+function setZoom(active, horizontal=.5, vertical=.5) {
+  art.classList.toggle('zoom',active);
+  zoom.textContent = active ? '适应窗口' : '查看原大';
+  if (active) stage.scrollTo(horizontal*art.clientWidth-stage.clientWidth/2,vertical*art.clientHeight-stage.clientHeight/2);
+}
+function show(index) {
+  current = (index+shots.length)%shots.length;
+  const [name,path] = shots[current];
+  setZoom(false);
+  document.querySelector('#source').href = path;
+  art.alt = '日曜林境 · '+name;
+  output.textContent = name;
+  art.onload = () => {
+    const label = document.createElement('strong');
+    label.textContent = name;
+    output.replaceChildren(label, art.naturalWidth+' × '+art.naturalHeight);
+  };
+  art.src = path;
+  for (const button of strip.children) button.setAttribute('aria-pressed',button === strip.children[current]);
+  strip.children[current].scrollIntoView({block:'nearest',inline:'nearest'});
+}
+shots.forEach(([name,path],index) => {
+  const button = document.createElement('button');
+  const thumb = new Image();
+  thumb.src = path;
+  thumb.alt = '';
+  button.append(thumb,name);
+  button.onclick = () => show(index);
+  strip.append(button);
+});
+zoom.onclick = () => setZoom(!art.classList.contains('zoom'));
+art.onclick = event => setZoom(!art.classList.contains('zoom'),event.offsetX/art.clientWidth,event.offsetY/art.clientHeight);
+document.onkeydown = event => {
+  if (event.key === 'Escape') setZoom(false);
+  if (event.key === 'ArrowRight') show(current+1);
+  if (event.key === 'ArrowLeft') show(current-1);
+};
+show(0);
+</script>
+</html>
