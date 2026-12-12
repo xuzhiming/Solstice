@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>日曜林境 · Solstice VII 漫游</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <canvas tabindex="0" aria-label="日曜林境三维场景，拖动环顾，WASD 行走，空格跳跃，F 切换飞行"></canvas>
@@ -45,16 +45,18 @@
   <span class="air"><kbd>F</kbd> 降落</span>
   <span><kbd>Shift</kbd> 加速</span><span>拖动环顾</span>
 </footer>
+<canvas id="minimap" role="img" aria-label="林境小地图，北朝上，白色箭头表示当前相机位置和朝向"></canvas>
 <dialog aria-labelledby="guide">
   <h2 id="guide">漫游指南</h2>
   <p>按 W A S D 行走，按住 Shift 奔跑，空格跳跃。拖动画面或用方向键环顾。</p>
   <p>按 F 或点「飞行」起飞。空格或 E 上升，Q 下降，松开悬停。触屏可按住升降按钮。按 F 在附近空地降落，降落中再按 F 可悬停。</p>
   <p>触屏使用左侧摇杆移动，右侧按钮跳跃。沿溪流穿过光球下方，继续往前走就能进入远林。两岸的山坡也可以探索。</p>
+  <p>左下角小地图上方为北。白色箭头标出当前位置和朝向，扇形表示视野方向，金点是光球。</p>
   <p>C 切换原机位，R 回到溪流起点。</p>
   <a href="./gallery.html">查看高清渲染与对照 ↗</a>
   <form method="dialog"><button>返回漫游</button></form>
 </dialog>
 <div id="loading"><span>正在加载林境…</span><progress></progress><a href="./gallery.html">查看高清渲染</a></div>
-<script type="module" src="main.js?v=5"></script>
+<script type="module" src="main.js?v=6"></script>
 </body>
 </html>

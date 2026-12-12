@@ -1,9 +1,10 @@
 import * as THREE from './lib/three.module.min.js';
-import {readScene,makeForest} from './forest.js?v=5';
+import {readScene,makeForest} from './forest.js?v=6';
+import {minimap} from './minimap.js?v=6';
 import {walker} from './motion.js?v=4';
 
 const find = selector => document.querySelector(selector);
-const canvas = find('canvas');
+const canvas = find('canvas[tabindex]');
 const dialog = find('dialog');
 const stick = find('#stick');
 const loading = find('#loading');
@@ -25,8 +26,22 @@ async function start() {
     shaderFailed=true;
     console.error(gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment),gl.getProgramInfoLog(program));
   };
-  const [data,reference]=await Promise.all([readScene(),new THREE.TextureLoader().loadAsync('../VII.png')]);
+  const progress=loading.querySelector('progress');
+  const label=loading.querySelector('span');
+  let lastMB=-1;
+  function download(received,total) {
+    const mb=Math.floor(received/1048576);
+    if (mb===lastMB && received!==total) return;
+    lastMB=mb;
+    if (total>0) {
+      progress.max=total;
+      progress.value=received;
+    }
+    label.textContent=received===total?'正在准备林境…':'正在加载林境 · '+mb+' MiB';
+  }
+  const [data,reference]=await Promise.all([readScene(download),new THREE.TextureLoader().loadAsync('../VII.png')]);
   const {player,tick,turn,reset,toggleFlight}=walker(data);
+  const updateMap=minimap(find('#minimap'),data);
   const draw=makeForest(renderer,data,reference);
   const [west,east,south,north]=data.bounds;
   let atEdge=false, inWoods=false;
@@ -198,7 +213,8 @@ async function start() {
         if (altitude.textContent!==label) altitude.textContent=label;
       }
       if (!player.overview) locationNotice();
-      draw(player,elapsed);
+      const camera=draw(player,elapsed);
+      updateMap(camera,player.overview?0:player.yaw);
     }
     if(shaderFailed) throw new Error('显卡无法编译场景材质');
     requestAnimationFrame(frame);

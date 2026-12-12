@@ -63,3 +63,25 @@ body:not(.flying) #lift,.flying #jump {display:none}
   .brand svg,small {display:none}
   .brand {font-size:14px}
 }
+#minimap {
+  position:fixed; pointer-events:none; left:max(3vw,env(safe-area-inset-left));
+  bottom:max(24px,env(safe-area-inset-bottom)); width:clamp(138px,13vw,180px); height:auto;
+  border-radius:16px; border:1px solid #ffdaa960; background:#1b101aeb;
+  box-shadow:0 4px 20px #12081350;
+}
+@media (min-width:701px) and (max-width:990px) {
+  #minimap {bottom:62px}
+}
+@media (any-pointer:coarse),(max-width:700px) {
+  #minimap {
+    width:clamp(104px,20vw,132px); border-radius:13px;
+    left:max(4vw,env(safe-area-inset-left));
+    bottom:calc(max(24px,env(safe-area-inset-bottom)) + 144px);
+  }
+  .overview #minimap {bottom:max(24px,env(safe-area-inset-bottom))}
+  #notice {bottom:calc(max(24px,env(safe-area-inset-bottom)) + 120px)}
+}
+@media (max-height:400px) and (orientation:landscape) {
+  #minimap {width:96px;bottom:max(24px,env(safe-area-inset-bottom))}
+  #controls {padding-left:calc(max(4vw,env(safe-area-inset-left)) + 116px)}
+}

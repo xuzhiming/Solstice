@@ -1,9 +1,18 @@
 import * as THREE from './lib/three.module.min.js';
 
-export async function readScene() {
+export async function readScene(onProgress) {
   const response = await fetch('./grove.bin.gz?v=5');
   if (!response.ok) throw new Error('场景数据未找到');
-  const bytes = new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const total=Number(response.headers.get('content-length'));
+  let received=0;
+  const stream=response.body.pipeThrough(new TransformStream({
+    transform(chunk,controller) {
+      received+=chunk.byteLength;
+      onProgress(received,total);
+      controller.enqueue(chunk);
+    }
+  }));
+  const bytes = new Uint8Array(await new Response(stream.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const end = bytes.indexOf(10);
   const meta = JSON.parse(new TextDecoder().decode(bytes.subarray(0,end)));
   const buffer = bytes.buffer.slice(end+1);
@@ -311,5 +320,6 @@ export function makeForest(renderer, data, reference) {
     uniforms.overview.value=Number(overview);
     uniforms.elapsed.value=elapsed;
     renderer.render(scene,camera);
+    return camera;
   };
 }

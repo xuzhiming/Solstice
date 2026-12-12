@@ -29,7 +29,7 @@ def build():
     (SITE / '.nojekyll').touch()
     if options.assets:
         assets()
-    for name in ('index.html', 'main.js', 'forest.js', 'motion.js', 'style.css'):
+    for name in ('index.html', 'main.js', 'forest.js', 'motion.js', 'minimap.js', 'style.css'):
         text = (ROOT / 'walk' / name).read_text(encoding='utf-8')
         text = text.replace('../VII.png', './VII.png').replace('href="../"', 'href="./gallery.html"')
         text = text.replace('grove.bin.gz?', 'grove.bin?')
