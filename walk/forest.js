@@ -1,7 +1,7 @@
 import * as THREE from './lib/three.module.min.js';
 
 export async function readScene(onProgress) {
-  const response = await fetch('./grove.bin.gz?v=5');
+  const response = await fetch('./grove.bin.gz?v=8');
   if (!response.ok) throw new Error('场景数据未找到');
   const total=Number(response.headers.get('content-length'));
   let received=0;

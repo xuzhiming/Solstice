@@ -2,7 +2,7 @@
 
 [进入三维漫游](https://xuzhiming.github.io/Solstice/) · [查看高清渲染与对照](https://xuzhiming.github.io/Solstice/gallery.html)
 
-沿溪流穿过林间光球，步行进入远林，或飞到树冠上方。场景由 Blender 建模，浏览器用 Three.js 实时渲染。首次加载需下载约 43 MiB 场景数据及一张高清图。请使用支持 WebGL 2 和 DecompressionStream 的浏览器。
+沿溪流穿过林间光球，步行进入远林，或飞到树冠上方。场景由 Blender 建模，浏览器用 Three.js 实时渲染。首次加载需下载约 46 MiB 场景数据及一张高清图。请使用支持 WebGL 2 和 DecompressionStream 的浏览器。
 
 | 操作 | 按键 |
 | --- | --- |
@@ -12,8 +12,13 @@
 | 起飞、降落或取消降落 | F |
 | 上升与下降 | 空格或 E、Q |
 | 切换原机位、返回起点 | C、R |
+| 静音或恢复声音 | M 或右上角扬声器 |
 
 触屏可用摇杆、跳跃和升降按钮。按住画面拖动即可环顾。左下角小地图上方为北，白色箭头表示相机位置和朝向，浅蓝扇形表示水平视野，金点表示光球。
+
+点击画面或按移动键启用声音。脚步随实际步速和落脚处的水位变化，起跳和飞行时停止，落地时恢复。流水声随距离、朝向和飞行高度变化。切到后台会暂停声音。
+
+音效使用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 录音制作，随网页本地提供。草地脚步来自 [Fantozzi 的脚步合集](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)（qubodup 整理），涉水声来自 [ChristopherJngs 的浅水脚步实录](https://freesound.org/people/ChristopherJngs/sounds/861369/)。两组录音经剪辑和滤波后合为 `steps.wav`。溪流来自 [Thimras 的公园河流录音](https://opengameart.org/content/park-ambiences)，经滤波、交叉淡化后制成循环的 `brook.mp3`。
 
 ## 从 GitHub 克隆后运行
 

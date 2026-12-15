@@ -1,6 +1,7 @@
 import * as THREE from './lib/three.module.min.js';
-import {readScene,makeForest} from './forest.js?v=6';
+import {readScene,makeForest} from './forest.js?v=8';
 import {minimap} from './minimap.js?v=6';
+import {forestAudio} from './audio.js?v=9';
 import {walker} from './motion.js?v=4';
 
 const find = selector => document.querySelector(selector);
@@ -26,6 +27,7 @@ async function start() {
     shaderFailed=true;
     console.error(gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment),gl.getProgramInfoLog(program));
   };
+  const sound=forestAudio(find('#sound'),notify);
   const progress=loading.querySelector('progress');
   const label=loading.querySelector('span');
   let lastMB=-1;
@@ -86,6 +88,7 @@ async function start() {
     stop();
     overview(false);
     reset();
+    sound.reset();
     updateFlight();
     notify('已回到溪流起点');
   }
@@ -214,6 +217,7 @@ async function start() {
       }
       if (!player.overview) locationNotice();
       const camera=draw(player,elapsed);
+      sound.update(player,camera,delta);
       updateMap(camera,player.overview?0:player.yaw);
     }
     if(shaderFailed) throw new Error('显卡无法编译场景材质');

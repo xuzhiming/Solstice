@@ -184,3 +184,104 @@ def fork_ivy(mesh, wood):
     attach = visible & (lengths > .004)
     links = np.stack([anchors[attach],(anchors[attach]+roots[attach])*.5,roots[attach]],1)
     return join([(points,normals,faces[visible[faces[:,0]//23]],tint),stems(links,.007)])
+
+
+def litter(mesh, terrain, rng):
+    """Recover the original 6 x 3 leaf grid before any spatial welding."""
+    points, _, _, tint = mesh
+    grids = points.reshape(-1, 6, 3, 3)
+    roots = grids[:, 0, 1]
+    axes = grids[:, -1, 1] - roots
+    widths = .44*np.linalg.norm(grids[:, 2, 2]-grids[:, 2, 0], axis=1)
+    side = unit(grids[:, 2, 2]-grids[:, 2, 0])
+    normal = unit(np.cross(axes, side))
+    count = len(grids)
+    # Tapered, rounded and lobed outlines, with independent erosion on the two margins.
+    profiles = np.array([[.31,.61,.87,1,.89,.64,.37,.16],
+                         [.56,.87,1,.98,.88,.76,.53,.28],
+                         [.28,.72,.54,1,.70,.91,.48,.35]])
+    profile = profiles[rng.choice(3,count,p=[.42,.35,.23])]
+    margins = rng.uniform(.85,1.10,(count,8,2))
+    margins *= np.where(rng.random(margins.shape)<.06,.69,1.)
+    skew = rng.uniform(-.32,.32,count)
+    curl = rng.uniform(.08,.55,count)
+    twist = rng.uniform(-.45,.45,count)
+    fold = rng.uniform(-.18,.39,count)
+    # Extend a slender petiole back from the blade. Span at least one packed grid cell.
+    stem = roots-axes*rng.uniform(.10,.23,(count,1))
+    neck = side*np.maximum(.0017,.05*widths)[:,None]
+    sections = [stem-neck,stem+neck,roots-neck,roots,roots+neck]
+    uv = [8,136,8,72,136]
+    shades = [.58,.76,.8,1.12,.8]
+    faces = [[0,3,2],[0,1,3],[1,4,3]]
+    for i,t in enumerate((.07,.16,.27,.41,.54,.68,.81,.92)):
+        arc = np.sin(t*np.pi)
+        spine = roots + axes*t + side*(widths*arc*skew)[:,None]
+        spine += normal*(widths*(curl*t**4+.14*(1-t)**4))[:,None]
+        for j in (-1,0,1):
+            radius = widths*profile[:,i]*margins[:,i,int(j>0)]
+            roll = j*twist*(t-.4) + abs(j)*fold
+            sections.append(spine+(j*side+normal*roll[:,None])*radius[:,None])
+            uv.append(72+64*j+round(63*t))
+            shades.append((.87+.16*t)*(1.13 if not j else .81))
+        for k in (3*i+2,3*i+3):
+            faces.extend([[k,k+3,k+1],[k+1,k+3,k+4]])
+    tip = len(sections)
+    sections.append(roots+axes+normal*(widths*curl)[:,None])
+    faces.extend([[tip-3,tip,tip-2],[tip-2,tip,tip-1]])
+    vertices = np.stack(sections,axis=1)
+    # Drape over the *exported* banks and rocks. Reject ridges that would stretch
+    # a single leaf across a cliff. Allow a rolled edge, with one point of contact.
+    keep = []
+    # Keep the original drifts, but thin out overlapping debris within each pocket.
+    centers = (roots+.5*axes)
+    radii = .26*np.linalg.norm(axes,axis=1) + .33*widths
+    nearby = {}
+    for index,leaf in enumerate(vertices):
+        cell = tuple(np.floor(centers[index,:2]*5).astype(int))
+        neighbors = [k for i in (-1,0,1) for j in (-1,0,1)
+                     for k in nearby.get((cell[0]+i,cell[1]+j),())]
+        if neighbors and np.any(np.linalg.norm(centers[neighbors]-centers[index],axis=1)
+                                < radii[neighbors]+radii[index]):
+            continue
+        hits = [terrain.ray_cast((x,y,z+.14),(0,0,-1),.30)[0] for x,y,z in leaf]
+        if any(p is None for p in hits):
+            continue
+        gap = leaf[:,2]-np.array([p.z for p in hits])
+        if np.ptp(gap) > .085:
+            continue
+        lift = gap-gap.min()
+        leaf[:,2] += .003-gap.min() - np.maximum(lift-.015,0)*.91
+        nearby.setdefault(cell,[]).append(index)
+        keep.append(index)
+    assert len(keep) > .55*count, 'Unexpected loss of litter contacts'
+    print('Draped leaves:',len(keep),'of',count,flush=True)
+    vertices = vertices[keep].reshape(-1,3)
+    faces = (np.arange(len(keep))[:,None,None]*(tip+1)+np.array(faces)).reshape(-1,3)
+    a,b,c = vertices[faces].transpose(1,0,2)
+    normals = np.zeros_like(vertices)
+    np.add.at(normals,faces.ravel(),np.repeat(np.cross(b-a,c-a),3,axis=0))
+    paint = np.empty((count,tip+1,4))
+    paint[:,:,3] = [*uv,135]
+    tones = tint[::18,:3]*rng.uniform(.81,1.14,(count,1))
+    paint[:,:,:3] = np.clip(tones[:,None,:]*np.array([*shades,1.07])[None,:,None],0,255)
+    return vertices,unit(normals),faces,paint[keep].reshape(-1,4)
+
+
+def ground_sprays(mesh, rng):
+    """Replace the four-sided fans in the reed beds, heather and on downed logs."""
+    points,normals,faces,tint = mesh
+    # Each original diamond has four consecutive rim vertices and a common centre.
+    candidates = np.flatnonzero((faces[:,2]==faces[:,0]+4) & (faces[:,1]==faces[:,0]+1))
+    candidates = candidates[candidates+3<len(faces)]
+    roots = faces[candidates,0]
+    fan = np.array([[0,1,4],[1,2,4],[2,3,4],[3,0,4]])
+    matches = (faces[candidates[:,None]+np.arange(4)]==roots[:,None,None]+fan).all(axis=(1,2))
+    roots = roots[matches]
+    assert len(roots), 'Missing ground foliage fans'
+    body = np.ones(len(faces),dtype=bool)
+    body[candidates[matches,None]+np.arange(4)] = False
+    axes = points[roots+2]-points[roots]
+    widths = .5*np.linalg.norm(points[roots+1]-points[roots+3],axis=1,keepdims=True)
+    blades_mesh = blades(points[roots],axes,widths,tint[roots],rng,grass=True)
+    return join([(points,normals,faces[body],tint),blades_mesh])

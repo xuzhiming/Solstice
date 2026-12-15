@@ -12,6 +12,7 @@ svg {stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; str
 nav {gap:7px}
 button {pointer-events:auto; border:1px solid #ffd6af4d; color:inherit; height:40px; min-width:40px; background:#211219ab; border-radius:24px; justify-content:center; cursor:pointer; font:inherit; backdrop-filter:blur(9px)}
 button svg {width:19px; height:19px}
+#sound[aria-pressed="true"] .waves,#sound[aria-pressed="false"] .cross {display:none}
 button:hover,button:active {background:#6a3428de; border-color:#e9b07c}
 #view,form button {padding-inline:16px}
 #flight {gap:6px; padding-inline:14px; white-space:nowrap}
@@ -59,9 +60,13 @@ body:not(.flying) #lift,.flying #jump {display:none}
   #view,#flight {padding-inline:8px}
   .brand {white-space:nowrap}
 }
-@media(max-width:370px){
+@media(max-width:410px){
   .brand svg,small {display:none}
   .brand {font-size:14px}
+}
+@media(max-width:355px){
+  .brand {display:none}
+  header {justify-content:flex-end}
 }
 #minimap {
   position:fixed; pointer-events:none; left:max(3vw,env(safe-area-inset-left));

@@ -252,6 +252,8 @@ def pack():
     tiles, floor, walls, ivy_supports, climbers = {}, [], [], [], []
     rng = np.random.default_rng(721)
     foliage = np.random.default_rng(137)
+    ground_rng = np.random.default_rng(519)
+    banks = []
     trunks = [next(walk_branches.wood_parts(read_mesh(SCENE.objects['Ancient • '+label],graph)))
               for label in ('-7.55','6.53','-9.3','10.5')]
     trees = [walk_branches.surface(trunk) for trunk in trunks]
@@ -307,18 +309,26 @@ def pack():
         if obj.name == 'Ivy at forks':
             ivy = mesh
             continue
-        if obj.name.startswith(walk_foliage.CROWNS):
+        if obj.name.startswith('Leaf drift'):
+            litter = mesh
+            continue
+        if obj.name.startswith(('Sedges','Grass tufts','Heather','Fallen limbs')):
+            mesh = walk_foliage.ground_sprays(mesh,ground_rng)
+        elif obj.name.startswith(walk_foliage.CROWNS):
             wood = surface([(points, faces[tint[faces[:,0],3]==1])])
             mesh = walk_foliage.canopy(obj.name,mesh,wood,foliage)
         elif obj.name == 'Rhododendrons':
             shrubs = points,tint
             continue
-        elif not obj.name.startswith(('Gnarled heartwood','Climbing ground ivy','VII • Saplings','Bilberry','Marginal shrubs')):
+        elif not obj.name.startswith(('Gnarled heartwood','Climbing ground ivy','VII • Saplings','Bilberry','Marginal shrubs','Fern beds','Shield ferns','Woodland herbs')):
             mesh = simplify(obj.name,*mesh)
+        if obj.name.startswith(('Undulating banks', *ROCKS)):
+            banks.append((mesh[0],mesh[2]))
         if obj.name.startswith(('Ancient','Buttresses','Cambial folds','Gnarled heartwood','Crown arch','Crossing limbs')):
             vertices, _, triangles, colors = mesh
             ivy_supports.append((vertices, triangles[colors[triangles[:,0],3]==1]))
         split_tiles(tiles,mesh,'original')
+    split_tiles(tiles,walk_foliage.litter(litter,surface(banks),ground_rng),'original')
     bark = surface(ivy_supports)
     for name,mesh in climbers:
         links = walk_branches.repairs(name,mesh,trees,bark)
