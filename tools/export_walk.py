@@ -17,8 +17,8 @@ SCENE = bpy.context.scene
 TARGET = Path(__file__).resolve().parents[1] / 'out/preview/walk'
 ROCKS = ('Shale', 'Wet cobbles', 'Ford', 'Gneiss • erratics', 'VII • Shale shelves')
 FLOOR = ROCKS + ('Undulating banks', 'Fallen limbs', 'Intertwined roots', 'Surface roots', 'Windthrow')
-WALLS = ('Ancient', 'Cambial folds', 'Gnarled heartwood', 'Grove', 'Mist trunks', 'Buttresses', 'Hart •')
-EXCLUDE = ('02   /', '03   /', '04   /', 'Twilight', 'Root cushions', 'Populated bark')
+WALLS = ('Ancient', 'Cambial folds', 'Gnarled heartwood', 'Grove', 'Mist trunks', 'Buttresses')
+EXCLUDE = ('Hart •', '02   /', '03   /', '04   /', 'Twilight', 'Root cushions', 'Populated bark')
 SIZE = 1011
 STEP = .08
 ORIGIN = (-40.4, -32.4)
@@ -34,8 +34,6 @@ def paint(name):
         return '7b2031', 3
     if name == 'Fireflies':
         return 'ffb757', 5
-    if name.startswith('Stag'):
-        return '641f22', 6
     if name.startswith(('Moss', 'Lichen')):
         return ('80804a' if 'tips' in name else '47562c'), 2
     if name.startswith('Understory'):
@@ -74,7 +72,7 @@ def read_mesh(obj, graph):
 
 
 def simplify(name, points, normals, faces, tint):
-    if name.startswith(('Hart', '01   /', 'Motes', 'VII • Shale', 'Undulating', 'Wood violets')):
+    if name.startswith(('01   /', 'Motes', 'VII • Shale', 'Undulating', 'Wood violets')):
         return points, normals, faces, tint
     if name == 'Amber brook':
         faces = faces[np.abs(points[faces[:, 0], 0]) < 3.25]

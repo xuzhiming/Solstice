@@ -1,8 +1,10 @@
-import {makeStream,streamTile} from './water.js?v=10';
+import {forestBirds,loadSwallow} from './birds.js?v=13';
+import {loadFawn,makeFawn,grazingPatches} from './fawn.js?v=2';
+import {makeStream,streamTile} from './water.js?v=13';
 import * as THREE from './lib/three.module.min.js';
 
 export async function readScene(onProgress) {
-  const response = await fetch('./grove.bin.gz?v=8');
+  const [response,swallow,fawn] = await Promise.all([fetch('./grove.bin.gz?v=13'),loadSwallow(),loadFawn()]);
   if (!response.ok) throw new Error('场景数据未找到');
   const total=Number(response.headers.get('content-length'));
   let received=0;
@@ -37,7 +39,7 @@ export async function readScene(onProgress) {
   const heights = take(Int16Array,meta.size**2);
   const walls = take(Uint8Array,meta.size**2);
   if (offset !== buffer.byteLength) throw new Error('场景数据长度不匹配');
-  return {tiles,heights,walls,...meta};
+  return {tiles,heights,walls,swallow,fawn,...meta};
 }
 
 const vertex = `
@@ -104,6 +106,9 @@ uniform sampler2D reference;
 uniform sampler2D depths;
 uniform mat4 original;
 uniform float overview;
+uniform vec4 fawnShadow;
+uniform vec2 fawnAxis;
+uniform vec3 hooves[4];
 
 vec3 corona(vec3 normal,vec3 eye) {
   vec3 field=world-sun;
@@ -162,13 +167,12 @@ void main(){
     color+=vec3(.13,.071,.043)*wet*rim*max(light,0.);
   }
   if (kind==4.) color=corona(normal,eye);
-  if (kind==6.) color=vec3(.245,.049,.056)+vec3(.32,.096,.045)*max(0.,light)*(.19+rim)+base*grain*.11;
   float aerial=smoothstep(5.,23.,cameraPosition.z);
   float fog=smoothstep(5.,29.+aerial*31.,distanceToEye+coarse*1.8);
   float high=smoothstep(1.,10.,world.z);
   vec3 mist=mix(vec3(.59,.222,.302),vec3(.39,.125,.213),high);
   mist+=.082*(coarse-.5)+vec3(.24,.12,.07)*high*dapple;
-  if (kind!=4. && kind!=6.) color=mix(color,mist,fog*.96);
+  if (kind!=4.) color=mix(color,mist,fog*.96);
   color=mix(color,sky(-eye),smoothstep(23.+aerial*10.,40.+aerial*12.,distanceToEye));
   vec3 source=sun-cameraPosition;
   float along=dot(source,-eye);
@@ -186,9 +190,21 @@ void main(){
     float viewFade=smoothstep(.18,.98,dot(eye,normalize(vec3(0.,-22.,3.6)-world)));
     viewFade*=(1.-aerial)*(1.-smoothstep(5.,14.,length(cameraPosition.xy-vec2(0.,-7.))));
     float amount=.68;
-    if(kind==4. || kind==6.) amount=.84;
+    if(kind==4.) amount=.84;
     if(kind==5.) amount=0.;
     color=mix(color,texture2D(reference,projected.xy).rgb,weight*mix(amount*nearFade*viewFade,.98,overview));
+  }
+  // Shade the actual bank and leaf litter, including the projected plate.
+  vec3 delta=world-fawnShadow.xyz;
+  if(kind<=2. && dot(delta,delta)<1.35 && abs(delta.z)<.44) {
+    float along=dot(delta.xy,fawnAxis);
+    float across=dot(delta.xy,vec2(fawnAxis.y,-fawnAxis.x));
+    float shadow=.42*exp(-6.*along*along-24.*across*across-3.*fawnShadow.w);
+    for(int i=0;i<4;i++){
+      vec3 gap=world-hooves[i];
+      shadow+=.56*exp(-126.*dot(gap,gap));
+    }
+    color*=1.-min(.78,shadow)*(1.-fog);
   }
   gl_FragColor=vec4(color,1.);
 }`;
@@ -228,6 +244,8 @@ export function makeForest(renderer, data, reference, gravel) {
   const target = new THREE.WebGLRenderTarget(2240,960);
   target.depthTexture = new THREE.DepthTexture(2240,960);
   const uniforms = {
+    fawnShadow:{value:new THREE.Vector4()}, fawnAxis:{value:new THREE.Vector2()},
+    hooves:{value:Array.from({length:4},()=>new THREE.Vector3())},
     reference:{value:reference}, depths:{value:target.depthTexture}, elapsed:{value:0}, overview:{value:0},
     original:{value:new THREE.Matrix4().multiplyMatrices(glade.projectionMatrix,glade.matrixWorldInverse)}
   };
@@ -280,10 +298,16 @@ export function makeForest(renderer, data, reference, gravel) {
     }`
   }));
   bed.position.z=-.36;
+  scene.add(grazingPatches(data,shader));
   const regions = [...scene.children,...outskirts.children];
   scene.add(outskirts,bed,dome);
   for (const region of regions) region.layers.enable(1);
   stream.survey(renderer,scene);
+  const fawn=makeFawn(data,shared,uniforms);
+  scene.add(fawn.mesh);
+  const birds=forestBirds(data);
+  scene.add(birds.flock);
+  const frame={camera,caller:null};
   return (player,elapsed,step) => {
     const overview=player.overview;
     const width=renderer.domElement.width, height=renderer.domElement.height;
@@ -313,11 +337,13 @@ export function makeForest(renderer, data, reference, gravel) {
         region.geometry=distance>10 ? region.userData.distant : region.userData.close;
       }
     }
-    uniforms.overview.value=Number(overview);
+    uniforms.overview.value=overview?1:0;
     uniforms.elapsed.value=elapsed;
     if (step?.wet) stream.splash(player,step,elapsed);
+    fawn.update(elapsed,overview?null:camera.position);
     if (!overview) stream.update(renderer,scene,camera);
+    frame.caller=birds.update(camera,elapsed,player);
     renderer.render(scene,camera);
-    return camera;
+    return frame;
   };
 }

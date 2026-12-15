@@ -2,7 +2,7 @@
 
 [进入三维漫游](https://xuzhiming.github.io/Solstice/) · [查看高清渲染与对照](https://xuzhiming.github.io/Solstice/gallery.html)
 
-沿溪流穿过林间光球，步行进入远林，或飞到树冠上方。场景由 Blender 建模，浏览器用 Three.js 实时渲染。首次加载需下载约 46 MiB 场景数据、高清图和溪床贴图。请使用支持 WebGL 2 和 DecompressionStream 的浏览器。
+沿溪流穿过林间光球，步行进入远林，或飞到树冠上方。场景由 Blender 建模，浏览器用 Three.js 实时渲染。首次加载需下载约 46 MiB 场景数据、无鹿的林地底图、溪床贴图、燕子和小鹿模型。请使用支持 WebGL 2 和 DecompressionStream 的浏览器。
 
 | 操作 | 按键 |
 | --- | --- |
@@ -16,9 +16,15 @@
 
 触屏可用摇杆、跳跃和升降按钮。按住画面拖动即可环顾。左下角小地图上方为北，白色箭头表示相机位置和朝向，浅蓝扇形表示水平视野，金点表示光球。
 
+从溪流起点看向光球右下方，可以看到一只梅花鹿幼崽。它会随机沿两岸走动，在三处浅滩间选择跃溪位置，在溪畔吃草或抬头张望。靠得很近时，它会提前抬头离开。偶尔它会从西岸钻进上游树林，绕过树干，再跑回溪边。
+
+林间会不时飞过一到四只燕子。它们从林木间的空隙穿过，交替拍翼、滑翔，转动视角可以跟随它们。燕子进入视野时会有几声短鸣，声音的方向和远近随它们移动。
+
 点击画面或按移动键启用声音。脚步随实际步速和落脚处的水位变化，起跳和飞行时停止，落地时恢复。流水声随距离、朝向和飞行高度变化。切到后台会暂停声音。
 
-音效使用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 录音制作，随网页本地提供。草地脚步来自 [Fantozzi 的脚步合集](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)（qubodup 整理），涉水声来自 [ChristopherJngs 的浅水脚步实录](https://freesound.org/people/ChristopherJngs/sounds/861369/)。两组录音经剪辑和滤波后合为 `steps.wav`。溪流来自 [Thimras 的公园河流录音](https://opengameart.org/content/park-ambiences)，经滤波、交叉淡化后制成循环的 `brook.mp3`。
+所有音效随网页本地提供。燕鸣采用 Justin Wasack 录制的 [BarnSwallows](https://commons.wikimedia.org/wiki/File:BarnSwallows.ogg)（[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)），经剪辑、滤波、淡入淡出和音量调整制成 `swallows.wav`，播放时略微改变音高。
+
+脚步和溪流使用 [CC0](https://creativecommons.org/publicdomain/zero/1.0/) 录音制作。草地脚步来自 [Fantozzi 的脚步合集](https://opengameart.org/content/fantozzis-footsteps-grasssand-stone)（qubodup 整理），涉水声来自 [ChristopherJngs 的浅水脚步实录](https://freesound.org/people/ChristopherJngs/sounds/861369/)。两组录音经剪辑和滤波后合为 `steps.wav`。溪流来自 [Thimras 的公园河流录音](https://opengameart.org/content/park-ambiences)，经滤波、交叉淡化后制成循环的 `brook.mp3`。
 
 ## 从 GitHub 克隆后运行
 
@@ -91,18 +97,40 @@ bash tools/boards.sh vii
 
 主镜头三联图 `out/Solstice_VII_compare.jpg` 和树皮对照 `out/Solstice_VII_detail.jpg` 使用 `out/vii/proofs/` 中两版同设置的 12 / 4 采样图。雾光和水面对照 `out/Solstice_VII_water.jpg` 直接裁自两版 3360 × 1440 正式渲染（第六版 Scatter 6、第七版 Scatter 10），需保留 `out/Solstice_VI_full.png`。开发预览在 `out/vii/pass1/` 到 `out/vii/pass4/`。
 
-## 第七版 · 本地三维漫游
+## 第八版 · 本地三维漫游
 
-Mac 上运行 `tools/Walk.command`，或解压 `out/Solstice_VII_Walk.zip` 后运行其中的 `Walk.command`。需要 Python 3 和支持 WebGL 2、DecompressionStream 的浏览器。启动器在回环地址选择空闲端口并打开浏览器，终端按 Ctrl+C 停止。手动运行可用 `python3 -m http.server 8765 --bind 127.0.0.1 --directory out/preview`，访问 `http://127.0.0.1:8765/walk/`。不要直接双击 HTML。
+Mac 上运行 `tools/Walk.command`，或解压 `out/Solstice_VIII_Walk.zip` 后运行其中的 `Walk.command`。需要 Python 3 和支持 WebGL 2、DecompressionStream 的浏览器。启动器在回环地址选择空闲端口并打开浏览器，终端按 Ctrl+C 停止。手动运行可用 `python3 -m http.server 8765 --bind 127.0.0.1 --directory out/preview`，访问 `http://127.0.0.1:8765/walk/`。不要直接双击 HTML。
 
 - WASD 移动、Shift 奔跑、空格跳跃、方向键或拖动环顾。C 在原机位和当前位置间切换，R 回到溪流起点。小屏可用摇杆和跳跃按钮。
 - 按 F 或点击「飞行」自动升高约 3 米。WASD 水平飞行，空格或 E 上升、Q 下降，Shift 加速，松开悬停。小屏可按住升降按钮。飞行可以穿过枝叶和树干。再按 F 自动寻找附近的可走地面降落，途中按 F 可取消降落。R 退出飞行并回到起点。
-- `walk/` 是网页源码，`out/preview/walk/` 链接这些文件，并包含 Three.js 0.180.0 的本地模块及 MIT 许可。网页还需要 `out/preview/VII.png`（第七版高清图）。打包时要跟随符号链接。
+- `walk/` 是网页源码，`out/preview/walk/` 链接这些文件，并包含 Three.js 0.180.0 的本地模块及 MIT 许可。新版漫游使用 `walk/glade.webp` 作为投影和加载背景，画廊保留了第七版的原图。打包时要跟随符号链接。
 - 重建场景数据：从项目根目录运行 `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup out/Solstice_VII.blend --python-exit-code 1 -P tools/export_walk.py`。脚本只读打开第七版，更新 `out/preview/walk/grove.bin.gz`。模型按区域分块；网格坐标和地形高度均沿用 Blender 的 Z 轴朝上。
 - 从溪流起点按住 W 穿过光球下方，约 8 秒进入远林。漫游范围为东西 72 米、南北 80 米。两岸均可探索，抵达外围会有提示。
+- 燕群由 `walk/birds.js` 控制。用 Blender 后台运行 `-b --factory-startup --python-exit-code 1 -P tools/walk_bird.py` 可以重建 `walk/swallow.json` 和 `out/Solstice_Swallow.blend`。模型包含展翼滑翔姿态和一个 12 帧的拍翼循环，位移、倾斜和节奏由网页按航线控制。
 - 网页溪水由 `walk/water.js` 绘制。加载时从地形和石块取样水深，漫游时按视角更新林木倒影。脚步声和涉水涟漪使用同一次落脚事件，静音时仍能看到涟漪。
 - 溪床贴图已随网页提供。需要重做时，在项目根目录运行 `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P tools/walk_gravel.py`。脚本用 Cycles 渲染一块 2.6 米见方的卵石床，在 `out/` 保存工程和原图，并用 ImageMagick 输出 `walk/gravel.jpg`。
 - 网页使用实时着色器和原机位参考图投影，与 Cycles 渲染有差异。导出时沿原溪岸接出新地形，复用第七版的远树模型，并把溪道中的几棵远树移到岸边。扩展仅用于网页，原工程保持不变。碰撞按 8 厘米间隔采样地面、树干等，细枝和草叶可以穿过。
 - 导出脚本调用 `tools/walk_foliage.py`，根据第七版原网格的顶点顺序重建树冠、灌木和地被。新叶片的第四个颜色通道用 8 至 199 编码叶面坐标，用于近处叶脉和远树简化。若更改源网格拓扑，需要同步检查树木和叶簇的分组。
 - 枝叶对照使用漫游包里的同一株树，固定机位和中性照明。保留 `out/web-build/grove-before-foliage.bin.gz` 后用 Blender 在空场景运行 `tools/compare_walk_leaves.py`，生成 `out/web-build/leaves-before.png` 和 `leaves-after.png`。
 - `tools/walk_branches.py` 在网页分块前对齐四组上层枝叉，为断开的横枝和垂藤补接短枝。补枝两端按网页顶点精度检查相交。用 Blender 后台打开 `out/Solstice_VII.blend`，运行 `-P tools/compare_walk_leaves.py -- --branches` 可重建 `out/web-build/branches-before.png` 和 `branches-after.png`。对照图隐藏叶片，以橙色标出东侧古树的上层枝叉。
+
+
+## 第八版 · 小鹿跃溪
+
+- 打开 `out/Solstice_VIII.blend` 查看完整森林。按空格播放 58 秒的漫游样例，时间轴标记了两次吃草（Graze）、林间绕行（Woodland）和四次跃溪（Brook crossing）。第七版源文件保持不变。小鹿的网格和骨架在原鹿所属集合，骨架在视口中默认隐藏。
+- `out/Solstice_Fawn.blend` 包含 23 根骨骼和五个独立的 NLA 动作。默认播放 Walk（27 帧），在 NLA 编辑器中切换轨道的静音状态并设置时间轴末帧，就能单独查看 Listen（108 帧）、Bound（39 帧）、Graze（165 帧）和 Canter（16 帧）。`out/Solstice_Fawn.glb` 可单独导入其他软件。五个动作均不含水平位移。
+- 在网页中，`walk/trails.js` 在已检查的林间通道内随机选择路线、步速和停留地点。它根据坡度和草丛位置筛选吃草点，`walk/grass.js` 在网页和 Blender 中生成相同的草丛。`walk/gait.js` 根据行进距离、四蹄位置和地面高度计算关节姿态。`walk/fawn.js` 在 GPU 上按顶点权重变形。林地和移动小鹿使用独立的水面反射通道。
+- 原始素材位于本地 `out/fawn/`。白底四视图由内置图像生成工具制作，见 `turnaround.png`、`views/` 与 `prompt.txt`。TripoMcp 从四张图生成的 3D 模型导出为 `Tripo.glb`。网页使用本地处理后的 `fawn.bin` 和 `fawn.webp`，无需在浏览器里连接 Tripo。
+
+在完整本地工程中更新模型或动作时，从项目根目录依次运行以下命令。用到了 Node.js、ImageMagick 和 Blender。脚本会刷新第八版产物。若只修改动作，直接从 `node tools/fawn_motion.mjs` 开始。
+
+```bash
+BLENDER=/Applications/Blender.app/Contents/MacOS/Blender
+"$BLENDER" -b --factory-startup out/Solstice_VII.blend --python-exit-code 1 -P tools/export_walk.py
+"$BLENDER" -b --factory-startup out/Solstice_VII.blend --python-exit-code 1 -P tools/walk_glade.py
+magick out/fawn/glade.png -strip -quality 95 walk/glade.webp
+"$BLENDER" -b --factory-startup --python-exit-code 1 -P tools/walk_fawn.py
+node tools/fawn_motion.mjs
+"$BLENDER" -b --factory-startup --python-exit-code 1 -P tools/fawn_scene.py
+python3 tools/build_pages.py --assets
+```

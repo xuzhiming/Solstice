@@ -58,6 +58,7 @@ void main(){
 const surface=`
 varying vec3 world;
 uniform sampler2D channel, gravel, reflection, reference;
+uniform sampler2D moving, forestDepth, movingDepth;
 uniform mat4 mirror, original;
 uniform vec4 impacts[4];
 uniform float overview;
@@ -151,6 +152,10 @@ void main(){
   vec4 clip=mirror*vec4(intercept,1.);
   vec2 screen=clip.xy/clip.w*.5+.5;
   vec4 trees=textureLod(reflection,screen,.55+1.35*(1.-detail));
+  if(texture2D(movingDepth,screen).r<texture2D(forestDepth,screen).r){
+    vec4 deer=textureLod(moving,screen,.55+1.35*(1.-detail));
+    trees=trees*(1.-deer.a)+deer;
+  }
   // Keep the sky HDR until the shallow-angle reflection is combined with
   // the floor. Clear pixels in the mirror correspond to gaps in the canopy.
   float cloud=textureField(reflected*vec3(5.,6.,10.));
@@ -190,6 +195,8 @@ export function makeStream(shared, uniforms, gravel) {
   const options={generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter};
   const channel=new THREE.WebGLRenderTarget(256,4096,options);
   const reflection=new THREE.WebGLRenderTarget(512,384,options);
+  const moving=new THREE.WebGLRenderTarget(512,384,options);
+  for(const target of [reflection,moving]) target.depthTexture=new THREE.DepthTexture(512,384);
   const impacts=Array.from({length:4},()=>new THREE.Vector4(0,0,-2,0));
   let foot=0;
   function splash(player,step,time) {
@@ -211,13 +218,14 @@ export function makeStream(shared, uniforms, gravel) {
       }`,
     fragmentShader:shared+surface,side:THREE.DoubleSide,
     uniforms:{...uniforms,mirror:{value:mirror},channel:{value:channel.texture},
-      reflection:{value:reflection.texture},gravel:{value:gravel},impacts:{value:impacts}}
+      reflection:{value:reflection.texture},gravel:{value:gravel},impacts:{value:impacts},
+      moving:{value:moving.texture},movingDepth:{value:moving.depthTexture},forestDepth:{value:reflection.depthTexture}}
   });
   const clear=new THREE.Color();
   function renderMap(renderer,scene,camera,target,survey) {
-    camera.layers.set(1);
+    camera.layers.set(target===moving?2:1);
     capture.uniforms.survey.value=survey;
-    scene.overrideMaterial=capture;
+    scene.overrideMaterial=target===moving?null:capture;
     renderer.getClearColor(clear);
     const alpha=renderer.getClearAlpha();
     renderer.setRenderTarget(target);
@@ -242,22 +250,24 @@ export function makeStream(shared, uniforms, gravel) {
   function update(renderer,scene,camera) {
     camera.updateMatrixWorld();
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
-    if (last.equals(view) || !frustum.setFromProjectionMatrix(view).intersectsBox(strip)) return;
-    // The reflected geometry is static. The normal field keeps moving even
-    // while stopped, without requiring another forest draw on every frame.
-    last.copy(view);
-    reflected.position.copy(camera.position);
-    reflected.position.z*=-1;
-    camera.getWorldDirection(direction);
-    direction.z*=-1;
-    reflected.lookAt(direction.add(reflected.position));
-    reflected.fov=camera.fov;
-    reflected.zoom=.78;
-    reflected.aspect=camera.aspect;
-    reflected.far=29+camera.position.z;
-    reflected.updateProjectionMatrix();
-    renderMap(renderer,scene,reflected,reflection,false);
-    mirror.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
+    if (!frustum.setFromProjectionMatrix(view).intersectsBox(strip)) return;
+    // Only the deer needs a fresh reflection with a stationary camera.
+    if (!last.equals(view)) {
+      last.copy(view);
+      reflected.position.copy(camera.position);
+      reflected.position.z*=-1;
+      camera.getWorldDirection(direction);
+      direction.z*=-1;
+      reflected.lookAt(direction.add(reflected.position));
+      reflected.fov=camera.fov;
+      reflected.zoom=.78;
+      reflected.aspect=camera.aspect;
+      reflected.far=29+camera.position.z;
+      reflected.updateProjectionMatrix();
+      renderMap(renderer,scene,reflected,reflection,false);
+      mirror.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
+    }
+    renderMap(renderer,scene,reflected,moving,false);
   }
   return {material,survey,update,splash};
 }

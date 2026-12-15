@@ -29,13 +29,15 @@ def build():
     (SITE / '.nojekyll').touch()
     if options.assets:
         assets()
-    shutil.copyfile(ROOT / 'walk/gravel.jpg', SITE / 'gravel.jpg')
+    for name in ('gravel.jpg', 'swallow.json', 'glade.webp', 'fawn.bin', 'fawn.webp'):
+        shutil.copyfile(ROOT / 'walk' / name, SITE / name)
     (SITE / 'sounds').mkdir(exist_ok=True)
-    for name in ('steps.wav', 'brook.mp3'):
+    for name in ('steps.wav', 'brook.mp3', 'swallows.wav'):
         shutil.copyfile(ROOT / 'walk/sounds' / name, SITE / 'sounds' / name)
-    for name in ('index.html', 'main.js', 'audio.js', 'forest.js', 'water.js', 'motion.js', 'minimap.js', 'style.css'):
+    for name in ('index.html', 'main.js', 'audio.js', 'forest.js', 'birds.js', 'water.js',
+                 'motion.js', 'minimap.js', 'style.css', 'fawn.js', 'gait.js', 'trails.js', 'grass.js'):
         text = (ROOT / 'walk' / name).read_text(encoding='utf-8')
-        text = text.replace('../VII.png', './VII.png').replace('href="../"', 'href="./gallery.html"')
+        text = text.replace('href="../"', 'href="./gallery.html"')
         text = text.replace('grove.bin.gz?', 'grove.bin?')
         (SITE / name).write_text(text, encoding='utf-8')
 

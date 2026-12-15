@@ -1,7 +1,7 @@
 import * as THREE from './lib/three.module.min.js';
-import {readScene,makeForest} from './forest.js?v=10';
+import {readScene,makeForest} from './forest.js?v=14';
 import {minimap} from './minimap.js?v=6';
-import {forestAudio} from './audio.js?v=10';
+import {forestAudio} from './audio.js?v=12';
 import {walker} from './motion.js?v=10';
 
 const find = selector => document.querySelector(selector);
@@ -43,7 +43,7 @@ async function start() {
   }
   const textures=new THREE.TextureLoader();
   const [data,reference,gravel]=await Promise.all([
-    readScene(download),textures.loadAsync('./VII.png'),textures.loadAsync('./gravel.jpg')
+    readScene(download),textures.loadAsync('./glade.webp'),textures.loadAsync('./gravel.jpg')
   ]);
   const {player,tick,turn,reset,toggleFlight,footfall}=walker(data);
   const updateMap=minimap(find('#minimap'),data);
@@ -219,8 +219,8 @@ async function start() {
       }
       if (!player.overview) locationNotice();
       const step=footfall(delta);
-      const camera=draw(player,elapsed,step);
-      sound.update(player,camera,step);
+      const {camera,caller}=draw(player,elapsed,step);
+      sound.update(player,camera,step,caller);
       updateMap(camera,player.overview?0:player.yaw);
     }
     if(shaderFailed) throw new Error('显卡无法编译场景材质');

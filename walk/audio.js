@@ -1,5 +1,6 @@
 // The bank has six dry contacts, seven wading steps and a water landing, 600 ms each.
 const slot=.6;
+const note=.48;
 const randomIndex=count=>Math.floor(Math.random()*count);
 
 async function sample(name) {
@@ -21,7 +22,8 @@ export function forestAudio(button,notify) {
   }
   const dryAndWet=sample('steps.wav?v=8');
   const brook=sample('brook.mp3');
-  let ctx,master,steps,streamGain,streamPan;
+  const swallows=sample('swallows.wav');
+  let ctx,master,steps,streamGain,streamPan,calls;
   async function decode(bytes) {
     const data=await bytes;
     if (!data) return null;
@@ -40,6 +42,7 @@ export function forestAudio(button,notify) {
     streamPan=ctx.createStereoPanner();
     streamPan.connect(streamGain).connect(master);
     decode(dryAndWet).then(buffer=>{steps=buffer});
+    decode(swallows).then(buffer=>{calls=buffer});
     decode(brook).then(buffer=>{
       if (!buffer) return;
       const source=ctx.createBufferSource();
@@ -109,7 +112,25 @@ export function forestAudio(button,notify) {
     source.start(0,index*slot,slot);
   }
 
-  function update(player,camera,step) {
+  const voices=new Set();
+  let lastNote=randomIndex(10);
+  function chirp(position) {
+    // Ten equal-length clips. Vary the pitch slightly and avoid immediate repeats.
+    lastNote=(lastNote+1+randomIndex(9))%10;
+    const source=ctx.createBufferSource();
+    source.buffer=calls;
+    source.playbackRate.value=.92+Math.random()*.12;
+    const pan=ctx.createStereoPanner();
+    const gain=ctx.createGain();
+    gain.gain.value=0;
+    const voice={position,pan,gain,level:.15+Math.random()*.04};
+    voices.add(voice);
+    source.onended=()=>voices.delete(voice);
+    source.connect(pan).connect(gain).connect(master);
+    source.start(0,lastNote*note,note);
+  }
+
+  function update(player,camera,step,caller) {
     // Treat the brook as a long north-south source, heard from the active camera.
     if (ctx && !muted && ctx.state==='running') {
       const {x,z}=camera.position;
@@ -123,6 +144,16 @@ export function forestAudio(button,notify) {
       if (pan!==lastPan) {
         streamPan.pan.setTargetAtTime(pan,ctx.currentTime,.09);
         lastPan=pan;
+      }
+      if (caller && calls) chirp(caller);
+      // Each position is the bird's live vector. Follow it through the note
+      // even if the listener turns or flies in the opposite direction.
+      for (const voice of voices) {
+        const p=voice.position;
+        const distance=p.distanceTo(camera.position);
+        const right=(p.x-x)*Math.cos(yaw)-(p.y-camera.position.y)*Math.sin(yaw);
+        voice.pan.pan.setTargetAtTime(.86*right/Math.max(distance,1),ctx.currentTime,.018);
+        voice.gain.gain.setTargetAtTime(voice.level/(1+(distance/8)**2),ctx.currentTime,.018);
       }
     }
     if (step) contact(step.wet,step.force,step.landing);
