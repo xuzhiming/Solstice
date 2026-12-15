@@ -18,6 +18,8 @@
 
 从溪流起点看向光球右下方，可以看到一只梅花鹿幼崽。它会随机沿两岸走动，在三处浅滩间选择跃溪位置，在溪畔吃草或抬头张望。靠得很近时，它会提前抬头离开。草叶被鹿蹄、鼻尖或你的脚碰到时会局部弯曲，松开后轻轻回弹。小鹿也会走进左右两侧的林子，绕过树丛，再小跑回溪边。两岸各有两条林间环路，它会变换方向和岔路，偶尔还会去上游。
 
+微风掠过林间时，树冠和灌木的叶片会绕叶柄轻摆。按 F 飞到树冠旁，可以近看叶尖和叶脉的变化。
+
 林间会不时飞过一到四只燕子。它们从林木间的空隙穿过，交替拍翼、滑翔，转动视角可以跟随它们。燕子进入视野时会有几声短鸣，声音的方向和远近随它们移动。
 
 点击画面或按移动键启用声音。脚步随实际步速和落脚处的水位变化，起跳和飞行时停止，落地时恢复。小鹿慢走时蹄声轻柔，小跑和跃溪落地时更清晰。蹄声与落脚同步，随距离和方位变化，跑远后渐弱。流水声随距离、朝向和飞行高度变化。切到后台会暂停声音。
@@ -111,6 +113,7 @@ Mac 上运行 `tools/Walk.command`，或解压 `out/Solstice_VIII_Walk.zip` 后�
 - 溪床贴图已随网页提供。需要重做时，在项目根目录运行 `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P tools/walk_gravel.py`。脚本用 Cycles 渲染一块 2.6 米见方的卵石床，在 `out/` 保存工程和原图，并用 ImageMagick 输出 `walk/gravel.jpg`。
 - 网页使用实时着色器和原机位参考图投影，与 Cycles 渲染有差异。导出时沿原溪岸接出新地形，复用第七版的远树模型，并把溪道中的几棵远树移到岸边。第八版在单独的集合中复用这些扩展模型，第七版保持不变。碰撞按 8 厘米间隔采样地面、树干等，细枝和草叶可以穿过。
 - 导出脚本调用 `tools/walk_foliage.py`，根据第七版原网格的顶点顺序重建树冠、灌木和地被。新叶片的第四个颜色通道用 8 至 199 编码叶面坐标，用于近处叶脉和远树简化。若更改源网格拓扑，需要同步检查树木和叶簇的分组。
+- `walk/wind.js` 根据叶面坐标识别完整叶片，为每片叶子记录支点和相位。主视角和水面反射共用同一段风动画。相机静止时，林地倒影每秒最多更新六次。跨越分块边界的叶片保持静止，防止接缝裂开。
 - 枝叶对照使用漫游包里的同一株树，固定机位和中性照明。保留 `out/web-build/grove-before-foliage.bin.gz` 后用 Blender 在空场景运行 `tools/compare_walk_leaves.py`，生成 `out/web-build/leaves-before.png` 和 `leaves-after.png`。
 - `tools/walk_branches.py` 在网页分块前对齐四组上层枝叉，为断开的横枝和垂藤补接短枝。补枝两端按网页顶点精度检查相交。用 Blender 后台打开 `out/Solstice_VII.blend`，运行 `-P tools/compare_walk_leaves.py -- --branches` 可重建 `out/web-build/branches-before.png` 和 `branches-after.png`。对照图隐藏叶片，以橙色标出东侧古树的上层枝叉。
 
@@ -120,6 +123,7 @@ Mac 上运行 `tools/Walk.command`，或解压 `out/Solstice_VIII_Walk.zip` 后�
 - 打开 `out/Solstice_VIII.blend` 查看完整森林。按空格播放 80 秒的漫游样例。时间轴上，Woodland • east（第 588 帧）和 Woodland • west（第 1268 帧）分别标出右岸和左岸林间路线的起点，另有两次吃草（Graze）和四次跃溪（Brook crossing）。为了让小鹿走到两侧远林，`tools/fawn_woods.py` 从漫游包读取延伸地形和树木，放在 `VIII • Outer woodland` 集合中。小鹿的网格和骨架在原鹿所属集合，骨架在视口中默认隐藏。
 - `out/Solstice_Fawn.blend` 包含 23 根骨骼和五个独立的 NLA 动作。默认播放 Walk（27 帧），在 NLA 编辑器中切换轨道的静音状态并设置时间轴末帧，就能单独查看 Listen（108 帧）、Bound（39 帧）、Graze（165 帧）和 Canter（16 帧）。`out/Solstice_Fawn.glb` 可单独导入其他软件。五个动作均不含水平位移。
 - 在网页中，`walk/trails.js` 在跃溪后选择下一处浅滩，随机生成路线，沿途调整曲线控制点，用碰撞和高度数据检查通行空间，并根据坡度和草丛位置筛选吃草点。`walk/grass.js` 在网页和 Blender 中生成相同的草丛。Blender 工程中的五片溪岸草丛使用形态键记录鹿蹄与鼻尖的触碰，蹄声音轨打包在随骨架移动的 `VIII • Fawn hooves` 扬声器中。`walk/gait.js` 根据行进距离、四蹄位置和地面高度计算关节姿态。`walk/fawn.js` 在 GPU 上按顶点权重变形。林地和移动小鹿使用独立的水面反射通道。
+- `tools/fawn_wind.py` 在第八版 Blender 工程中生成 Breeze 和 Flutter 两组形态键，分别控制随风摆动和叶片轻颤。驱动器的周期与场景时长匹配，按空格播放即可查看。
 - 原始素材位于本地 `out/fawn/`。白底四视图由内置图像生成工具制作，见 `turnaround.png`、`views/` 与 `prompt.txt`。TripoMcp 从四张图生成的 3D 模型导出为 `Tripo.glb`。网页使用本地处理后的 `fawn.bin` 和 `fawn.webp`，无需在浏览器里连接 Tripo。
 
 在完整本地工程中更新模型或动作时，从项目根目录依次运行以下命令。用到了 Node.js、ImageMagick 和 Blender。脚本会刷新第八版产物。若只修改动作，直接从 `node tools/fawn_motion.mjs` 开始。

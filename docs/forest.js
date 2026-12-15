@@ -1,7 +1,8 @@
 import {forestBirds,loadSwallow} from './birds.js?v=13';
 import {loadFawn,makeFawn,grazingPatches} from './fawn.js?v=4';
 import {grassMotion} from './grass.js?v=2';
-import {makeStream,streamTile} from './water.js?v=13';
+import {makeStream,streamTile} from './water.js?v=14';
+import {prepareLeaves,leafWind} from './wind.js?v=1';
 import * as THREE from './lib/three.module.min.js';
 
 export async function readScene(onProgress) {
@@ -34,6 +35,7 @@ export async function readScene(onProgress) {
     geometry.setAttribute('paint',new THREE.BufferAttribute(take(Uint8Array,count*4),4,true));
     offset = (offset+3) & ~3;
     geometry.setIndex(new THREE.BufferAttribute(take(count<65536?Uint16Array:Uint32Array,length),1));
+    prepareLeaves(geometry,layer);
     geometry.computeBoundingSphere();
     return {geometry,layer,placements};
   });
@@ -43,13 +45,12 @@ export async function readScene(onProgress) {
   return {tiles,heights,walls,swallow,fawn,...meta};
 }
 
-const vertex = `
+const vertex = leafWind+`
 attribute vec4 paint;
 varying vec4 pigment;
 varying vec2 blade;
 varying vec3 world;
 varying vec3 facing;
-uniform float elapsed;
 void main() {
   pigment = paint;
   float code = floor(paint.w*255.+.5)-8.;
@@ -68,7 +69,11 @@ void main() {
     world.xy += .12 * vec2(sin(elapsed*.6+position.x*7.),cos(elapsed*.43+position.y*5.));
     world.z += .15 * sin(position.z*3.+elapsed*.9);
   }
-  gl_Position = projectionMatrix * viewMatrix * vec4(world,1.);
+  // Project the original plate and grain in rest space so they move with
+  // the blade instead of sliding across it or flickering at depth edges.
+  vec3 bent=world;
+  sway(bent,facing,mat3(transform));
+  gl_Position = projectionMatrix * viewMatrix * vec4(bent,1.);
 }`;
 
 const shared = `
@@ -251,6 +256,7 @@ export function makeForest(renderer, data, reference, gravel) {
     original:{value:new THREE.Matrix4().multiplyMatrices(glade.projectionMatrix,glade.matrixWorldInverse)}
   };
   const shader = new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms,side:THREE.DoubleSide});
+  shader.defaultAttributeValues.leaf=[0,0,0,0];
   const stream=makeStream(shared,uniforms,gravel);
   const outskirts = new THREE.Group();
   for (const {geometry,layer,placements} of data.tiles) {

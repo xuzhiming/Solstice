@@ -10,6 +10,7 @@ from mathutils import Vector, Quaternion, Matrix
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
 from fawn_woods import add_woodland
+from fawn_wind import forest_wind
 
 OUT=ROOT/'out'
 WORK=OUT/'fawn'
@@ -206,6 +207,7 @@ s.frame_start,s.frame_end=1,len(motion['frames'])
 s.render.filepath='//Solstice_VIII_'
 s.frame_set(1)
 add_hooves()
+forest_wind(s)
 for label,frame in motion['markers']:
     if label=='Graze' or label.startswith('Woodland'):
         s.timeline_markers.new(label,frame=frame)

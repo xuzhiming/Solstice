@@ -1,5 +1,5 @@
 import * as THREE from './lib/three.module.min.js';
-import {readScene,makeForest} from './forest.js?v=16';
+import {readScene,makeForest} from './forest.js?v=17';
 import {minimap} from './minimap.js?v=6';
 import {forestAudio} from './audio.js?v=13';
 import {walker} from './motion.js?v=10';

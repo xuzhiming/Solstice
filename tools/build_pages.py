@@ -35,7 +35,7 @@ def build():
     for name in ('steps.wav', 'brook.mp3', 'swallows.wav', 'hooves.wav'):
         shutil.copyfile(ROOT / 'walk/sounds' / name, SITE / 'sounds' / name)
     for name in ('index.html', 'main.js', 'audio.js', 'forest.js', 'birds.js', 'water.js',
-                 'motion.js', 'minimap.js', 'style.css', 'fawn.js', 'gait.js', 'trails.js', 'grass.js'):
+                 'motion.js', 'minimap.js', 'style.css', 'fawn.js', 'gait.js', 'trails.js', 'grass.js', 'wind.js'):
         text = (ROOT / 'walk' / name).read_text(encoding='utf-8')
         text = text.replace('href="../"', 'href="./gallery.html"')
         text = text.replace('grove.bin.gz?', 'grove.bin?')

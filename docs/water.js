@@ -1,4 +1,5 @@
 import * as THREE from './lib/three.module.min.js';
+import {leafWind} from './wind.js?v=1';
 
 // Only the stream tiles contain both materials. Reuse their original vertices
 // and index buffers so the water still lines up with the Blender depth pass.
@@ -18,7 +19,7 @@ export function streamTile(geometry, forest, water) {
   return new THREE.Mesh(geometry,[forest,water]);
 }
 
-const captureVertex=`
+const captureVertex=leafWind+`
 attribute vec4 paint;
 varying vec3 point, tint, facing;
 uniform bool survey;
@@ -29,6 +30,7 @@ void main(){
   #endif
   point=(transform*vec4(position,1.)).xyz;
   facing=mat3(transform)*normal;
+  if(!survey)sway(point,facing,mat3(transform));
   tint=paint.rgb;
   float kind=floor(paint.a*255.+.5);
   // The survey needs the top of the stones and banks. In the mirror the
@@ -208,8 +210,9 @@ export function makeStream(shared, uniforms, gravel) {
   const mirror=new THREE.Matrix4();
   const capture=new THREE.ShaderMaterial({
     vertexShader:captureVertex,fragmentShader:shared+captureFragment,
-    uniforms:{survey:{value:false}},side:THREE.DoubleSide
+    uniforms:{survey:{value:false},elapsed:uniforms.elapsed},side:THREE.DoubleSide
   });
+  capture.defaultAttributeValues.leaf=[0,0,0,0];
   const material=new THREE.ShaderMaterial({
     vertexShader:`varying vec3 world;
       void main(){
@@ -245,14 +248,17 @@ export function makeStream(shared, uniforms, gravel) {
   const direction=new THREE.Vector3();
   const view=new THREE.Matrix4();
   const last=new THREE.Matrix4();
+  let mirroredAt=-Infinity;
   const frustum=new THREE.Frustum();
   const strip=new THREE.Box3(new THREE.Vector3(-3.3,-52,-.06),new THREE.Vector3(3.3,62,.06));
   function update(renderer,scene,camera) {
     camera.updateMatrixWorld();
     view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
     if (!frustum.setFromProjectionMatrix(view).intersectsBox(strip)) return;
-    // Only the deer needs a fresh reflection with a stationary camera.
-    if (!last.equals(view)) {
+    // Wind is subtle in the low-resolution mirror. Refresh it at 6 Hz at
+    // rest, keeping the full rate for camera motion and the separate deer.
+    if (!last.equals(view) || uniforms.elapsed.value-mirroredAt>=1/6) {
+      mirroredAt=uniforms.elapsed.value;
       last.copy(view);
       reflected.position.copy(camera.position);
       reflected.position.z*=-1;
