@@ -32,7 +32,7 @@ def build():
     for name in ('gravel.jpg', 'swallow.json', 'glade.webp', 'fawn.bin', 'fawn.webp'):
         shutil.copyfile(ROOT / 'walk' / name, SITE / name)
     (SITE / 'sounds').mkdir(exist_ok=True)
-    for name in ('steps.wav', 'brook.mp3', 'swallows.wav'):
+    for name in ('steps.wav', 'brook.mp3', 'swallows.wav', 'hooves.wav'):
         shutil.copyfile(ROOT / 'walk/sounds' / name, SITE / 'sounds' / name)
     for name in ('index.html', 'main.js', 'audio.js', 'forest.js', 'birds.js', 'water.js',
                  'motion.js', 'minimap.js', 'style.css', 'fawn.js', 'gait.js', 'trails.js', 'grass.js'):

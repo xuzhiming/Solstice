@@ -1,7 +1,7 @@
 import * as THREE from './lib/three.module.min.js';
-import {readScene,makeForest} from './forest.js?v=14';
+import {readScene,makeForest} from './forest.js?v=16';
 import {minimap} from './minimap.js?v=6';
-import {forestAudio} from './audio.js?v=12';
+import {forestAudio} from './audio.js?v=13';
 import {walker} from './motion.js?v=10';
 
 const find = selector => document.querySelector(selector);
@@ -27,7 +27,6 @@ async function start() {
     shaderFailed=true;
     console.error(gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment),gl.getProgramInfoLog(program));
   };
-  const sound=forestAudio(find('#sound'),notify);
   const progress=loading.querySelector('progress');
   const label=loading.querySelector('span');
   let lastMB=-1;
@@ -45,6 +44,8 @@ async function start() {
   const [data,reference,gravel]=await Promise.all([
     readScene(download),textures.loadAsync('./glade.webp'),textures.loadAsync('./gravel.jpg')
   ]);
+  // Let the scene's initial burst of requests finish before preloading sound.
+  const sound=forestAudio(find('#sound'),notify);
   const {player,tick,turn,reset,toggleFlight,footfall}=walker(data);
   const updateMap=minimap(find('#minimap'),data);
   const draw=makeForest(renderer,data,reference,gravel);
@@ -219,8 +220,8 @@ async function start() {
       }
       if (!player.overview) locationNotice();
       const step=footfall(delta);
-      const {camera,caller}=draw(player,elapsed,step);
-      sound.update(player,camera,step,caller);
+      const {camera,caller,hoofbeat}=draw(player,elapsed,step);
+      sound.update(player,camera,step,caller,hoofbeat);
       updateMap(camera,player.overview?0:player.yaw);
     }
     if(shaderFailed) throw new Error('显卡无法编译场景材质');

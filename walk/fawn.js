@@ -1,7 +1,7 @@
 import * as THREE from './lib/three.module.min.js';
-import {animateFawn} from './gait.js?v=2';
-import {meadowGrass} from './grass.js?v=1';
-import {forestFloor,fawnTrail,meadows} from './trails.js?v=2';
+import {animateFawn} from './gait.js?v=4';
+import {meadowGrass} from './grass.js?v=2';
+import {forestFloor,fawnTrail,meadows} from './trails.js?v=3';
 
 // Same Z-up axes as the grove. The Blender exporter splits UV seams and stores
 // the four strongest normalized bone weights for each vertex.
@@ -102,13 +102,15 @@ export function makeFawn(data,shared,uniforms) {
     const dt=Math.max(0,time-last);
     const state=travel(dt,observer);
     last=time;
-    const {feet,ground,lift}=pose(state,time,observer,dt);
+    const movement=pose(state,time,observer,dt);
+    const {feet,ground,lift}=movement;
     mesh.rotation.z=state.angle;
     mesh.position.copy(state.position);
     mesh.position.z=ground;
     uniforms.fawnShadow.value.set(mesh.position.x,mesh.position.y,ground,lift);
     uniforms.fawnAxis.value.copy(state.forward);
     feet.forEach((foot,i)=>uniforms.hooves.value[i].copy(foot));
+    return movement;
   }
   return {mesh,update};
 }

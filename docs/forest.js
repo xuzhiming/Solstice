@@ -1,5 +1,6 @@
 import {forestBirds,loadSwallow} from './birds.js?v=13';
-import {loadFawn,makeFawn,grazingPatches} from './fawn.js?v=2';
+import {loadFawn,makeFawn,grazingPatches} from './fawn.js?v=4';
+import {grassMotion} from './grass.js?v=2';
 import {makeStream,streamTile} from './water.js?v=13';
 import * as THREE from './lib/three.module.min.js';
 
@@ -298,7 +299,27 @@ export function makeForest(renderer, data, reference, gravel) {
     }`
   }));
   bed.position.z=-.36;
-  scene.add(grazingPatches(data,shader));
+  const meadow=grazingPatches(data,shader);
+  scene.add(meadow);
+  const grass=grassMotion();
+  const dirty=new Set();
+  function registerGrass(geometry,paint){
+    const position=geometry.attributes.position;
+    grass.register(position.array,paint,(start,count)=>{
+      // Coalesce edits, retaining any unuploaded range of an offscreen tile.
+      const range=position.updateRanges[0];
+      if(range){
+        const end=Math.max(start+count,range.start+range.count);
+        range.start=Math.min(start,range.start);
+        range.count=end-range.start;
+      }else position.addUpdateRange(start,count);
+      dirty.add(position);
+    });
+  }
+  registerGrass(meadow.geometry);
+  for(const {geometry,layer} of data.tiles){
+    if(layer!=='trees')registerGrass(geometry,geometry.attributes.paint.array);
+  }
   const regions = [...scene.children,...outskirts.children];
   scene.add(outskirts,bed,dome);
   for (const region of regions) region.layers.enable(1);
@@ -307,7 +328,8 @@ export function makeForest(renderer, data, reference, gravel) {
   scene.add(fawn.mesh);
   const birds=forestBirds(data);
   scene.add(birds.flock);
-  const frame={camera,caller:null};
+  const frame={camera,caller:null,hoofbeat:null};
+  let last=0;
   return (player,elapsed,step) => {
     const overview=player.overview;
     const width=renderer.domElement.width, height=renderer.domElement.height;
@@ -340,7 +362,12 @@ export function makeForest(renderer, data, reference, gravel) {
     uniforms.overview.value=overview?1:0;
     uniforms.elapsed.value=elapsed;
     if (step?.wet) stream.splash(player,step,elapsed);
-    fawn.update(elapsed,overview?null:camera.position);
+    const movement=fawn.update(elapsed,overview?null:camera.position);
+    frame.hoofbeat=movement.hoofbeat;
+    grass.update(elapsed-last,movement,player);
+    last=elapsed;
+    for(const attribute of dirty)attribute.needsUpdate=true;
+    dirty.clear();
     if (!overview) stream.update(renderer,scene,camera);
     frame.caller=birds.update(camera,elapsed,player);
     renderer.render(scene,camera);

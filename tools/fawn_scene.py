@@ -1,12 +1,16 @@
 """Bake web skin transforms to Blender NLA tracks, append the result to a copy of VII."""
 from pathlib import Path
 import json
-import math
 import sys
+import wave
+import numpy as np
 import bpy
 from mathutils import Vector, Quaternion, Matrix
 
 ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tools'))
+from fawn_woods import add_woodland
+
 OUT=ROOT/'out'
 WORK=OUT/'fawn'
 motion=json.loads((WORK/'bake/motion.json').read_text())
@@ -125,30 +129,85 @@ for obj in dest.objects:col.objects.link(obj)
 rig=s.objects['ARM_Sika']
 rig.show_in_front=False
 rig.hide_set(True)
+# Separate patches keep each animated shape local to the contact area.
 grass=motion['grass']
-def triples(values):
-    return list(zip(*[iter(values)]*3))
-blades=bpy.data.meshes.new('Meadow grass')
-blades.from_pydata(triples(grass['positions']),[],triples(grass['indices']))
-blades.update()
-tufts=bpy.data.objects.new('VIII • Brookside grass',blades)
-col.objects.link(tufts)
-color=blades.color_attributes.new('Grass', 'FLOAT_COLOR', 'POINT')
-rgba=[(v/255)**2.2 if i%4!=3 else 1. for i,v in enumerate(grass['colors'])]
-color.data.foreach_set('color',rgba)
 mat=bpy.data.materials.new('Sedge • fresh tips')
 mat.use_nodes=True
 nodes=mat.node_tree.nodes
 attribute=nodes.new('ShaderNodeVertexColor')
-attribute.layer_name=color.name
+attribute.layer_name='Grass'
 mat.node_tree.links.new(attribute.outputs[0],nodes['Principled BSDF'].inputs['Base Color'])
-blades.materials.append(mat)
+add_woodland(s,OUT/'preview/walk/grove.bin.gz',mat)
+vertices=np.asarray(grass['positions'],dtype='f').reshape(-1,3)
+triangles=np.asarray(grass['indices']).reshape(-1,3)
+tint=np.asarray(grass['colors'],dtype='f').reshape(-1,4)
+tint[:,:3]=(tint[:,:3]/255)**2.2
+tint[:,3]=1
+start=0
+for end in grass['patchesEnd']:
+    blades=bpy.data.meshes.new('Meadow grass')
+    faces=triangles[(triangles[:,0]>=start)&(triangles[:,0]<end)]-start
+    blades.from_pydata(vertices[start:end].tolist(),[],faces.tolist())
+    blades.update()
+    tufts=bpy.data.objects.new('VIII • Brookside grass',blades)
+    col.objects.link(tufts)
+    color=blades.color_attributes.new('Grass','FLOAT_COLOR','POINT')
+    color.data.foreach_set('color',tint[start:end].ravel())
+    blades.materials.append(mat)
+    tufts.shape_key_add(name='Basis')
+    for frame,moving in grass['poses']:
+        edits=[row for row in moving if start<=row[0]<end]
+        if not edits:continue
+        coords=vertices[start:end].copy()
+        for index,*xyz in edits:
+            coords[index-start:index-start+6]=np.reshape(xyz,(6,3))
+        shape=tufts.shape_key_add(name=f'Bend {frame}',from_mix=False)
+        shape.data.foreach_set('co',coords.ravel())
+        for offset,value in [(-2,0),(0,1),(2,0)]:
+            shape.value=value
+            shape.keyframe_insert('value',frame=frame+offset)
+    start=end
+
+# Pack a mono track on a moving speaker. Blender applies its own distance
+# attenuation from the active camera, including after a camera edit.
+def add_hooves():
+    with wave.open(str(ROOT/'walk/sounds/hooves.wav')) as src:
+        rate=src.getframerate()
+        bank=np.frombuffer(src.readframes(src.getnframes()),'<i2').reshape(8,-1)
+    rng=np.random.default_rng(915)
+    audio=np.zeros(round(len(motion['frames'])*rate/motion['fps']))
+    last=0
+    for frame,force,run,landing in motion['beats']:
+        last=(last+rng.integers(1,8))%8
+        speed=(.87 if landing else .94+.1*run)+.1*rng.random()
+        sample=np.interp(np.arange(0,bank.shape[1]-1,speed),np.arange(bank.shape[1]),bank[last])
+        offset=round(frame*rate/motion['fps'])
+        span=audio[offset:offset+len(sample)]
+        span+=sample[:len(span)]*(.48+.15*run)*force*(.9+.15*rng.random())
+    path=WORK/'bake/steps.wav'
+    with wave.open(str(path),'wb') as dst:
+        dst.setparams((1,2,rate,0,'NONE','NONE'))
+        dst.writeframes(np.clip(audio,-32767,32767).astype('<i2').tobytes())
+    bpy.ops.object.speaker_add(location=(0,0,0))
+    obj=bpy.context.object
+    obj.name='VIII • Fawn hooves'
+    obj.parent=rig
+    obj.data.sound=bpy.data.sounds.load(str(path))
+    obj.data.sound.pack()
+    obj.data.distance_reference=2.3
+    obj.data.attenuation=1.15
+    strip=obj.animation_data.nla_tracks[0].strips[0]
+    strip.frame_start=1
+    strip.frame_end=len(motion['frames'])+1
+
 s.name='01 • Solstice VIII'
 s.render.fps=motion['fps']
 s.frame_start,s.frame_end=1,len(motion['frames'])
 s.render.filepath='//Solstice_VIII_'
+s.frame_set(1)
+add_hooves()
 for label,frame in motion['markers']:
-    if label in ('Graze','Woodland'):
+    if label=='Graze' or label.startswith('Woodland'):
         s.timeline_markers.new(label,frame=frame)
 for index,frm in enumerate(motion['passes'],1):
     s.timeline_markers.new('Brook crossing '+str(index),frame=frm+1)

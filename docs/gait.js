@@ -116,7 +116,7 @@ export function animateFawn(joints,matrices,floor) {
     }
     return [pad(.295),pad(-.30)];
   }
-  let look=0,base,slope;
+  let look=0,base,slope,airborne=false;
   return (state,time,observer,dt=1/30)=>{
     const {leap:u,compress,walking,position,angle,running,grazing}=state;
     const walk=walking*(1-running),canter=state.d/canterStride*tau;
@@ -167,12 +167,15 @@ export function animateFawn(joints,matrices,floor) {
         .addScaledVector(new Vector3(0,.119,.024),grazing));
     rotate('head','neck',lerp(head,.84+.041*sin(time*9.7),grazing),
            .045*sin(time*1.86),lerp(.54*look,.06*sin(time*2.5),grazing));
+    let muzzle=null;
     if(grazing>0){
       // A lateral nibble can reach a higher tussock than the centre sample.
       const nose=new Vector3(0,.719,.936).applyMatrix4(bones.head.matrix);
       const at=position.clone().addScaledVector(state.right,nose.x).addScaledVector(state.forward,nose.y);
       const raise=grazing*Math.max(0,floor(at.x,at.y)+.044-ground-nose.z);
       for(const joint of [bones.neck,bones.head])joint.matrix.elements[14]+=raise;
+      muzzle=at;
+      muzzle.z=ground+nose.z+raise;
     }
     for(const [s,side] of [[-1,'L'],[1,'R']]){
       const flick=smoothstep(cos(time*2.08+s*2.34),.917,1);
@@ -180,6 +183,10 @@ export function animateFawn(joints,matrices,floor) {
     }
     rotate('tail','spine',-.13-.55*air-.18*sin(beat)*walk-.14*running,.095*sin(4.4*time),.25*sin(6*time));
     const feet=[];
+    const flying=u>0 && u<1;
+    const landing=airborne && u===1;
+    airborne=flying;
+    let strike=null,contacts=0;
     for(const leg of legs){
       const step=leg.stepTarget(state,floor);
       const toe=step.toe.clone().sub(state.departure);
@@ -198,7 +205,22 @@ export function animateFawn(joints,matrices,floor) {
       const world=position.clone().addScaledVector(state.right,toe.x).addScaledVector(state.forward,toe.y);
       world.z=toe.z+ground;
       feet.push(world);
+      // Arm each hoof only after a real swing. Two thresholds prevent a
+      // second hit when the walk and canter overlap during acceleration.
+      if(flying || walking<.12)leg.raised=false;
+      else if(step.lift>.24)leg.raised=true;
+      else if(leg.raised && step.lift<.055){
+        leg.raised=false;
+        contacts++;
+        if(!strike)strike=world.clone();
+        else strike.lerp(world,1/contacts);
+      }
     }
-    return {feet,ground,lift};
+    // The diagonal pair in a canter shares one beat. Give a jump a single
+    // heavier impact centred between the forefeet on the opposite bank.
+    if(landing)strike=feet[0].clone().lerp(feet[1],.5);
+    const force=landing?1.36:lerp(.67,1,running)*(.6+.4*walking)*(contacts>1?1.12:1);
+    const hoofbeat=strike?{position:strike,force,running,landing}:null;
+    return {feet,ground,lift,hoofbeat,muzzle,grazing};
   };
 }

@@ -1,6 +1,6 @@
 // The bank has six dry contacts, seven wading steps and a water landing, 600 ms each.
 const slot=.6;
-const note=.48;
+const note=.48,hoofSlot=.2;
 const randomIndex=count=>Math.floor(Math.random()*count);
 
 async function sample(name) {
@@ -23,7 +23,8 @@ export function forestAudio(button,notify) {
   const dryAndWet=sample('steps.wav?v=8');
   const brook=sample('brook.mp3');
   const swallows=sample('swallows.wav');
-  let ctx,master,steps,streamGain,streamPan,calls;
+  const hoofBank=sample('hooves.wav');
+  let ctx,master,steps,streamGain,streamPan,calls,hooves;
   async function decode(bytes) {
     const data=await bytes;
     if (!data) return null;
@@ -42,6 +43,7 @@ export function forestAudio(button,notify) {
     streamPan=ctx.createStereoPanner();
     streamPan.connect(streamGain).connect(master);
     decode(dryAndWet).then(buffer=>{steps=buffer});
+    decode(hoofBank).then(buffer=>{hooves=buffer});
     decode(swallows).then(buffer=>{calls=buffer});
     decode(brook).then(buffer=>{
       if (!buffer) return;
@@ -113,7 +115,7 @@ export function forestAudio(button,notify) {
   }
 
   const voices=new Set();
-  let lastNote=randomIndex(10);
+  let lastNote=randomIndex(10),lastHoof=randomIndex(8);
   function chirp(position) {
     // Ten equal-length clips. Vary the pitch slightly and avoid immediate repeats.
     lastNote=(lastNote+1+randomIndex(9))%10;
@@ -123,14 +125,34 @@ export function forestAudio(button,notify) {
     const pan=ctx.createStereoPanner();
     const gain=ctx.createGain();
     gain.gain.value=0;
-    const voice={position,pan,gain,level:.15+Math.random()*.04};
+    const voice={position,pan,gain,range:8,level:.15+Math.random()*.04};
     voices.add(voice);
     source.onended=()=>voices.delete(voice);
     source.connect(pan).connect(gain).connect(master);
     source.start(0,lastNote*note,note);
   }
 
-  function update(player,camera,step,caller) {
+  function hoof(beat,listener) {
+    const distance=beat.position.distanceTo(listener);
+    if(distance>=24)return;
+    lastHoof=(lastHoof+1+randomIndex(7))%8;
+    const source=ctx.createBufferSource();
+    source.buffer=hooves;
+    source.playbackRate.value=(beat.landing ? .87 : .94+.1*beat.running)+.1*Math.random();
+    const filter=ctx.createBiquadFilter();
+    filter.type='lowpass';
+    filter.frequency.value=900+6200/(1+(distance/6)**2);
+    filter.Q.value=.5;
+    const pan=ctx.createStereoPanner(),gain=ctx.createGain();
+    const level=(.48+.15*beat.running)*beat.force*(.9+.15*Math.random());
+    const voice={position:beat.position,pan,gain,level,range:4.2,attack:true};
+    voices.add(voice);
+    source.onended=()=>voices.delete(voice);
+    source.connect(filter).connect(pan).connect(gain).connect(master);
+    source.start(0,lastHoof*hoofSlot,hoofSlot);
+  }
+
+  function update(player,camera,step,caller,hoofbeat) {
     // Treat the brook as a long north-south source, heard from the active camera.
     if (ctx && !muted && ctx.state==='running') {
       const {x,z}=camera.position;
@@ -146,14 +168,24 @@ export function forestAudio(button,notify) {
         lastPan=pan;
       }
       if (caller && calls) chirp(caller);
-      // Each position is the bird's live vector. Follow it through the note
-      // even if the listener turns or flies in the opposite direction.
+      if (hoofbeat && hooves) hoof(hoofbeat,camera.position);
+      // A swallow moves during a call. A hoof strike stays at its contact
+      // point while the listener can still turn or fly past it.
       for (const voice of voices) {
         const p=voice.position;
         const distance=p.distanceTo(camera.position);
         const right=(p.x-x)*Math.cos(yaw)-(p.y-camera.position.y)*Math.sin(yaw);
-        voice.pan.pan.setTargetAtTime(.86*right/Math.max(distance,1),ctx.currentTime,.018);
-        voice.gain.gain.setTargetAtTime(voice.level/(1+(distance/8)**2),ctx.currentTime,.018);
+        const balance=.86*right/Math.max(distance,1);
+        const volume=voice.level/(1+(distance/voice.range)**2);
+        if(voice.attack){
+          // The split-hoof transient starts within 2 ms of contact.
+          voice.pan.pan.value=balance;
+          voice.gain.gain.value=volume;
+          voice.attack=false;
+        }else{
+          voice.pan.pan.setTargetAtTime(balance,ctx.currentTime,.018);
+          voice.gain.gain.setTargetAtTime(volume,ctx.currentTime,.018);
+        }
       }
     }
     if (step) contact(step.wet,step.force,step.landing);
