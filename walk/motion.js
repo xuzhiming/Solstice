@@ -20,7 +20,47 @@ export function walker({heights,walls,size,step,origin,bounds}) {
     return Math.max(sample(east,north),sample(east+.105,north),sample(east-.105,north),
                     sample(east,north+.105),sample(east,north-.105));
   }
+  // Share the contact timing between sound and water, including when muted.
+  let stride=0,stationary=1,airtime=0;
+  let previousX,previousY;
+  function footfall(dt) {
+    const {east,north,grounded,overview,feet}=player;
+    const distance=Math.hypot(east-previousX,north-previousY);
+    previousX=east;
+    previousY=north;
+    // Ignore resets, teleports and the static original viewpoint.
+    if (!dt || overview || !Number.isFinite(distance) || distance>dt*14+.01) {
+      stride=airtime=0;
+      stationary=1;
+      return;
+    }
+    if (!grounded) {
+      airtime+=dt;
+      stride=0;
+      return;
+    }
+    const wet=feet<0;
+    const speed=distance/dt;
+    if (airtime>.12) {
+      stationary=stride=airtime=0;
+      return {wet,force:1,landing:true};
+    }
+    airtime=0;
+    if (speed<.25) {
+      stationary+=dt;
+      return;
+    }
+    if (stationary>.18) stride=.82;
+    stationary=0;
+    stride+=distance/(.84+speed*.16);
+    if (stride>=1) {
+      const depth=wet ? Math.min(1,-feet/.07) : 1;
+      stride-=1;
+      return {wet,force:Math.min(.94,.52+speed*.08)*(.74+.26*depth),landing:false};
+    }
+  }
   function reset() {
+    previousX=undefined;
     const ground=floor(0,-10.8);
     takeoffHeight=null;
     Object.assign(player,{east:0,north:-10.8,yaw:0,pitch:.095,feet:ground,eye:ground+1.7,
@@ -150,5 +190,5 @@ export function walker({heights,walls,size,step,origin,bounds}) {
     player.pitch=clamp(player.pitch+vertical,-1.38,1.42);
   }
   reset();
-  return {player,tick,reset,turn,toggleFlight};
+  return {player,tick,reset,turn,toggleFlight,footfall};
 }

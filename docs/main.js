@@ -1,8 +1,8 @@
 import * as THREE from './lib/three.module.min.js';
-import {readScene,makeForest} from './forest.js?v=8';
+import {readScene,makeForest} from './forest.js?v=10';
 import {minimap} from './minimap.js?v=6';
-import {forestAudio} from './audio.js?v=9';
-import {walker} from './motion.js?v=4';
+import {forestAudio} from './audio.js?v=10';
+import {walker} from './motion.js?v=10';
 
 const find = selector => document.querySelector(selector);
 const canvas = find('canvas[tabindex]');
@@ -41,10 +41,13 @@ async function start() {
     }
     label.textContent=received===total?'正在准备林境…':'正在加载林境 · '+mb+' MiB';
   }
-  const [data,reference]=await Promise.all([readScene(download),new THREE.TextureLoader().loadAsync('./VII.png')]);
-  const {player,tick,turn,reset,toggleFlight}=walker(data);
+  const textures=new THREE.TextureLoader();
+  const [data,reference,gravel]=await Promise.all([
+    readScene(download),textures.loadAsync('./VII.png'),textures.loadAsync('./gravel.jpg')
+  ]);
+  const {player,tick,turn,reset,toggleFlight,footfall}=walker(data);
   const updateMap=minimap(find('#minimap'),data);
-  const draw=makeForest(renderer,data,reference);
+  const draw=makeForest(renderer,data,reference,gravel);
   const [west,east,south,north]=data.bounds;
   let atEdge=false, inWoods=false;
   function locationNotice() {
@@ -88,7 +91,6 @@ async function start() {
     stop();
     overview(false);
     reset();
-    sound.reset();
     updateFlight();
     notify('已回到溪流起点');
   }
@@ -216,8 +218,9 @@ async function start() {
         if (altitude.textContent!==label) altitude.textContent=label;
       }
       if (!player.overview) locationNotice();
-      const camera=draw(player,elapsed);
-      sound.update(player,camera,delta);
+      const step=footfall(delta);
+      const camera=draw(player,elapsed,step);
+      sound.update(player,camera,step);
       updateMap(camera,player.overview?0:player.yaw);
     }
     if(shaderFailed) throw new Error('显卡无法编译场景材质');

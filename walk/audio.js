@@ -17,7 +17,7 @@ export function forestAudio(button,notify) {
   const Context=window.AudioContext || window.webkitAudioContext;
   if (!Context) {
     button.hidden=true;
-    return {update(){},reset(){}};
+    return {update(){}};
   }
   const dryAndWet=sample('steps.wav?v=8');
   const brook=sample('brook.mp3');
@@ -29,8 +29,6 @@ export function forestAudio(button,notify) {
     catch (error) {console.warn('音效解码失败',error);return null}
   }
   let muted=false,foot=0,lastSplash=randomIndex(7);
-  let stride=0,stationary=1,airtime=0;
-  let previousX,previousY;
   let lastRange,lastPan;
   function init() {
     ctx=new Context();
@@ -111,16 +109,12 @@ export function forestAudio(button,notify) {
     source.start(0,index*slot,slot);
   }
 
-  function update(player,camera,dt) {
-    const {east,north,grounded,overview,feet}=player;
-    const distance=Math.hypot(east-previousX,north-previousY);
-    previousX=east;
-    previousY=north;
+  function update(player,camera,step) {
     // Treat the brook as a long north-south source, heard from the active camera.
     if (ctx && !muted && ctx.state==='running') {
       const {x,z}=camera.position;
       const range=Math.hypot(x,z);
-      const yaw=overview?0:player.yaw;
+      const yaw=player.overview?0:player.yaw;
       const pan=-.8*x*Math.cos(yaw)/Math.max(range,1);
       if (range!==lastRange) {
         streamGain.gain.setTargetAtTime(.085/(1+(range/3)**2),ctx.currentTime,.12);
@@ -131,37 +125,7 @@ export function forestAudio(button,notify) {
         lastPan=pan;
       }
     }
-    // Ignore resets, teleports and the static original viewpoint.
-    if (!dt || overview || !Number.isFinite(distance) || distance>dt*14+.01) {
-      stride=airtime=0;
-      stationary=1;
-      return;
-    }
-    if (!grounded) {
-      airtime+=dt;
-      stride=0;
-      return;
-    }
-    const wet=feet<0;
-    const speed=distance/dt;
-    if (airtime>.12) {
-      contact(wet,1,true);
-      stationary=stride=airtime=0;
-      return;
-    }
-    airtime=0;
-    if (speed<.25) {
-      stationary+=dt;
-      return;
-    }
-    if (stationary>.18) stride=.82;
-    stationary=0;
-    stride+=distance/(.84+speed*.16);
-    if (stride>=1) {
-      const depth=wet ? Math.min(1,-feet/.07) : 1;
-      contact(wet,Math.min(.94,.52+speed*.08)*(.74+.26*depth));
-      stride-=1;
-    }
+    if (step) contact(step.wet,step.force,step.landing);
   }
-  return {update,reset(){previousX=undefined}};
+  return {update};
 }

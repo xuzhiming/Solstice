@@ -2,7 +2,7 @@
 
 [进入三维漫游](https://xuzhiming.github.io/Solstice/) · [查看高清渲染与对照](https://xuzhiming.github.io/Solstice/gallery.html)
 
-沿溪流穿过林间光球，步行进入远林，或飞到树冠上方。场景由 Blender 建模，浏览器用 Three.js 实时渲染。首次加载需下载约 46 MiB 场景数据及一张高清图。请使用支持 WebGL 2 和 DecompressionStream 的浏览器。
+沿溪流穿过林间光球，步行进入远林，或飞到树冠上方。场景由 Blender 建模，浏览器用 Three.js 实时渲染。首次加载需下载约 46 MiB 场景数据、高清图和溪床贴图。请使用支持 WebGL 2 和 DecompressionStream 的浏览器。
 
 | 操作 | 按键 |
 | --- | --- |
@@ -100,6 +100,8 @@ Mac 上运行 `tools/Walk.command`，或解压 `out/Solstice_VII_Walk.zip` 后�
 - `walk/` 是网页源码，`out/preview/walk/` 链接这些文件，并包含 Three.js 0.180.0 的本地模块及 MIT 许可。网页还需要 `out/preview/VII.png`（第七版高清图）。打包时要跟随符号链接。
 - 重建场景数据：从项目根目录运行 `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup out/Solstice_VII.blend --python-exit-code 1 -P tools/export_walk.py`。脚本只读打开第七版，更新 `out/preview/walk/grove.bin.gz`。模型按区域分块；网格坐标和地形高度均沿用 Blender 的 Z 轴朝上。
 - 从溪流起点按住 W 穿过光球下方，约 8 秒进入远林。漫游范围为东西 72 米、南北 80 米。两岸均可探索，抵达外围会有提示。
+- 网页溪水由 `walk/water.js` 绘制。加载时从地形和石块取样水深，漫游时按视角更新林木倒影。脚步声和涉水涟漪使用同一次落脚事件，静音时仍能看到涟漪。
+- 溪床贴图已随网页提供。需要重做时，在项目根目录运行 `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P tools/walk_gravel.py`。脚本用 Cycles 渲染一块 2.6 米见方的卵石床，在 `out/` 保存工程和原图，并用 ImageMagick 输出 `walk/gravel.jpg`。
 - 网页使用实时着色器和原机位参考图投影，与 Cycles 渲染有差异。导出时沿原溪岸接出新地形，复用第七版的远树模型，并把溪道中的几棵远树移到岸边。扩展仅用于网页，原工程保持不变。碰撞按 8 厘米间隔采样地面、树干等，细枝和草叶可以穿过。
 - 导出脚本调用 `tools/walk_foliage.py`，根据第七版原网格的顶点顺序重建树冠、灌木和地被。新叶片的第四个颜色通道用 8 至 199 编码叶面坐标，用于近处叶脉和远树简化。若更改源网格拓扑，需要同步检查树木和叶簇的分组。
 - 枝叶对照使用漫游包里的同一株树，固定机位和中性照明。保留 `out/web-build/grove-before-foliage.bin.gz` 后用 Blender 在空场景运行 `tools/compare_walk_leaves.py`，生成 `out/web-build/leaves-before.png` 和 `leaves-after.png`。

@@ -1,3 +1,4 @@
+import {makeStream,streamTile} from './water.js?v=10';
 import * as THREE from './lib/three.module.min.js';
 
 export async function readScene(onProgress) {
@@ -116,18 +117,6 @@ vec3 corona(vec3 normal,vec3 eye) {
   return red+vec3(.52,.34,.064)*crest+vec3(.6,.52,.18)*rim+vec3(.76,.82,.52)*gold;
 }
 
-vec3 brook(vec3 eye) {
-  vec3 flow=world*vec3(2.,9.,2.);
-  flow.y+=elapsed*.52;
-  float wave=textureField(flow+textureField(world*3.)*1.6);
-  float reach=abs(world.x+.34+.37*sin(world.y*1.28)+.44*(wave-.5));
-  float sparkle=smoothstep(.44,.83,wave+.17-.21*reach);
-  vec3 water=mix(vec3(.082,.033,.104),vec3(.67,.098,.088),sparkle);
-  water+=pow(sparkle,4.)*vec3(1.23,.84,.32);
-  water+=vec3(.23,.13,.16)*pow(1.-abs(eye.z),4.)*wave;
-  return water;
-}
-
 void main(){
   vec3 eye=normalize(cameraPosition-world);
   vec3 normal=normalize(facing+vec3(.00001));
@@ -167,7 +156,11 @@ void main(){
       color+=base*vec3(.36,.19,.08)*max(-light,0.)*(.24+dapple);
     }
   }
-  if (kind==3.) color=brook(eye);
+  if (kind==0. && abs(world.x)<2.6) {
+    float wet=1.-smoothstep(.015,.122,world.z+.05*(grain-.5));
+    color*=1.-.26*wet;
+    color+=vec3(.13,.071,.043)*wet*rim*max(light,0.);
+  }
   if (kind==4.) color=corona(normal,eye);
   if (kind==6.) color=vec3(.245,.049,.056)+vec3(.32,.096,.045)*max(0.,light)*(.19+rim)+base*grain*.11;
   float aerial=smoothstep(5.,23.,cameraPosition.z);
@@ -192,7 +185,7 @@ void main(){
     float nearFade=smoothstep(1.4,5.,distanceToEye);
     float viewFade=smoothstep(.18,.98,dot(eye,normalize(vec3(0.,-22.,3.6)-world)));
     viewFade*=(1.-aerial)*(1.-smoothstep(5.,14.,length(cameraPosition.xy-vec2(0.,-7.))));
-    float amount=kind==3.?.28:.68;
+    float amount=.68;
     if(kind==4. || kind==6.) amount=.84;
     if(kind==5.) amount=0.;
     color=mix(color,texture2D(reference,projected.xy).rgb,weight*mix(amount*nearFade*viewFade,.98,overview));
@@ -223,7 +216,7 @@ function distantTree(source) {
   return reduced;
 }
 
-export function makeForest(renderer, data, reference) {
+export function makeForest(renderer, data, reference, gravel) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62,1,.045,75);
   camera.up.set(0,0,1);
@@ -239,10 +232,11 @@ export function makeForest(renderer, data, reference) {
     original:{value:new THREE.Matrix4().multiplyMatrices(glade.projectionMatrix,glade.matrixWorldInverse)}
   };
   const shader = new THREE.ShaderMaterial({vertexShader:vertex,fragmentShader:fragment,uniforms,side:THREE.DoubleSide});
+  const stream=makeStream(shared,uniforms,gravel);
   const outskirts = new THREE.Group();
   for (const {geometry,layer,placements} of data.tiles) {
-    if (layer==='original') scene.add(new THREE.Mesh(geometry,shader));
-    if (layer==='outer') outskirts.add(new THREE.Mesh(geometry,shader));
+    if (layer==='original') scene.add(streamTile(geometry,shader,stream.material));
+    if (layer==='outer') outskirts.add(streamTile(geometry,shader,stream.material));
     if (layer!=='trees') continue;
     const distant=distantTree(geometry);
     const clusters = new Map();
@@ -288,7 +282,9 @@ export function makeForest(renderer, data, reference) {
   bed.position.z=-.36;
   const regions = [...scene.children,...outskirts.children];
   scene.add(outskirts,bed,dome);
-  return (player,elapsed) => {
+  for (const region of regions) region.layers.enable(1);
+  stream.survey(renderer,scene);
+  return (player,elapsed,step) => {
     const overview=player.overview;
     const width=renderer.domElement.width, height=renderer.domElement.height;
     const aspect=overview ? glade.aspect : width/height;
@@ -319,6 +315,8 @@ export function makeForest(renderer, data, reference) {
     }
     uniforms.overview.value=Number(overview);
     uniforms.elapsed.value=elapsed;
+    if (step?.wet) stream.splash(player,step,elapsed);
+    if (!overview) stream.update(renderer,scene,camera);
     renderer.render(scene,camera);
     return camera;
   };
