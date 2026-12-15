@@ -1,0 +1,42 @@
+name: Deploy to Cloudflare
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare upload directory (split grove.bin into <25 MiB parts)
+        run: bash cloudflare/prepare.sh
+
+      # Pushes to main deploy the Worker "solstice" (https://solstice.fstnet007.workers.dev)
+      - name: Deploy (main)
+        if: github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloudflare
+          wranglerVersion: "4.173.1"
+          command: deploy
+
+      # Pushes to other branches upload a preview version with a branch alias URL
+      - name: Upload preview version (other branches)
+        if: github.ref != 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cloudflare
+          wranglerVersion: "4.173.1"
+          command: versions upload --preview-alias ${{ github.ref_name }}
